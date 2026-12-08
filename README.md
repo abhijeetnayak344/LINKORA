@@ -1,18 +1,25 @@
  <div align="center">
 
-<img src="frontend/public/linkora-logo.svg" width="140"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,40:4C1D95,75:7C3AED,100:06B6D4&height=230&section=header&text=LINKORA&fontSize=75&fontColor=FFFFFF&fontAlignY=38&desc=CONNECT%20MORE.%20EARN%20TOGETHER.&descSize=19&descAlignY=60&animation=fadeIn" width="100%" alt="LINKORA animated header"/>
 
-# LINKORA
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=25&duration=2500&pause=1000&color=A78BFA&center=true&vCenter=true&width=750&lines=Welcome+to+LINKORA;Connect+More.;Earn+Together.;Where+Conversations+Become+Rewards.;Build+Communities.+Earn+Rewards." alt="LINKORA typing animation"/>
 
-### Connect More. Earn Together.
-
-<img src="https://readme-typing-svg.demolab.com?font=Orbitron&weight=700&size=25&pause=1000&color=8B5CF6&center=true&vCenter=true&width=650&lines=Welcome+to+LINKORA;Connect+More.;Earn+Together.;Where+Conversations+Become+Rewards." alt="Animated LINKORA tagline"/>
+<br/>
 
 **A Next-Generation Social Communication & Reward Platform**
 
-<img src="https://img.shields.io/badge/Platform-Social_Communication-8B5CF6?style=for-the-badge"/>
-<img src="https://img.shields.io/badge/Real--Time-Enabled-22C55E?style=for-the-badge"/>
-<img src="https://img.shields.io/badge/Talk--to--Earn-Powered-F59E0B?style=for-the-badge"/>
+<br/>
+
+<a href="https://github.com/abhijeetnayak344/LINKORA">
+<img src="https://img.shields.io/badge/PROJECT-LINKORA-7C3AED?style=for-the-badge&logo=github&logoColor=white"/>
+</a>
+<img src="https://img.shields.io/badge/REAL--TIME-COMMUNICATION-06B6D4?style=for-the-badge"/>
+<img src="https://img.shields.io/badge/TALK--TO--EARN-POWERED-A78BFA?style=for-the-badge"/>
+<img src="https://img.shields.io/badge/DOCKER-SUPPORTED-2496ED?style=for-the-badge&logo=docker&logoColor=white"/>
+
+<br/><br/>
+
+[Features](#-key-features) • [Technology](#-technology-stack) • [Installation](#-getting-started) • [Docker](#-docker-deployment) • [Documentation](#-documentation)
 
 </div>
 
@@ -20,57 +27,40 @@
 
 ## 🌌 About LINKORA
 
-LINKORA is a modern, high-performance, real-time social communication and community platform combining Discord-inspired community management, WhatsApp-style 24-hour status stories, peer-to-peer WebRTC voice/video calling, and a unique gamified Talk-to-Earn reward system.
+**LINKORA** is a modern, high-performance, real-time social communication and community platform that combines Discord-inspired community management, WhatsApp-style 24-hour status stories, peer-to-peer WebRTC voice/video calling, and a unique gamified Talk-to-Earn reward system.
 
 The platform allows users to create accounts, connect with friends, build communities, communicate in real time, share moments, and earn rewards through meaningful interactions.
 
-**LINKORA transforms everyday conversations into engaging and rewarding digital experiences.**
+LINKORA transforms everyday conversations into engaging and rewarding digital experiences.
 
 ---
 
-## 🛠️ Technology Stack
+## ✨ Key Features
 
-<div align="center">
+### 💬 1. Discord-Inspired Communication Interface
 
-<img src="https://skillicons.dev/icons?i=react,vite,nodejs,js,html,css,tailwind,postgres,sqlite,redis,docker,prisma,git,github&theme=dark" alt="Technology Stack"/>
+- Four-area desktop layout.
+- Server navigation and community management.
+- Direct messages and friend connections.
+- Text channels and voice rooms.
+- Collapsible channel categories.
+- Online and offline member presence.
+- User roles: Owner, Admin, Moderator, and Member.
+- Full-text message search.
+- Pinned messages and emoji reactions.
+- File uploads and message replies.
 
-</div>
-
-| Component | Technology |
-|---|---|
-| Frontend | React, Vite |
-| Backend | Node.js |
-| Database | SQLite / PostgreSQL |
-| ORM | Prisma |
-| Real-Time Communication | Socket.IO |
-| Voice & Video | WebRTC |
-| Caching & Scaling | Redis |
-| Styling | CSS / Tailwind CSS |
-| Animations | Framer Motion |
-| Containerization | Docker |
-| Deployment | Vercel, Render, Railway |
-
----
-
-# ✨ Key Features
-
-## 1. Discord-Inspired Four-Area Interface
-
-- **Server Navigation:** Home, Direct Messages, Friends, Status Stories, Rewards, Couple Mode, Admin Panel, and community servers.
-- **Channel Sidebar:** Server dropdowns, invitation codes, collapsible categories, text channels, and voice rooms.
-- **Main Content Area:** Real-time messaging, full-text search, pinned messages, file uploads, replies, and emoji reactions.
-- **Member Sidebar:** Online/offline presence, user roles, and quick direct messaging.
-
-## 2. WhatsApp-Inspired 24-Hour Status Stories
+### 📱 2. WhatsApp-Inspired 24-Hour Status Stories
 
 - Disappearing 24-hour stories.
 - Custom gradient backgrounds and text captions.
-- Real-time read receipts and view counters.
-- Emoji reactions.
+- Real-time read receipts.
+- Story view counters.
+- Quick emoji reactions.
 - Direct story replies.
-- Animated story rings and progress indicators.
+- Animated story progress indicators.
 
-## 3. WebRTC Voice & Video Communication
+### 🎙️ 3. WebRTC Voice & Video Communication
 
 - Peer-to-peer audio and video communication.
 - Active speaker detection.
@@ -80,7 +70,7 @@ The platform allows users to create accounts, connect with friends, build commun
 - Disconnect functionality.
 - Floating voice connection interface.
 
-## 4. LINKORA Talk-to-Earn Reward Engine
+### 💎 4. LINKORA Talk-to-Earn Reward Engine
 
 A gamified engagement system designed to reward meaningful social interactions.
 
@@ -94,6 +84,7 @@ A gamified engagement system designed to reward meaningful social interactions.
 - Immutable `RewardTransaction` records.
 - Unique idempotency keys.
 - Reliable reward transaction processing.
+- Protection against duplicate reward allocation.
 
 **Daily Streak Engine**
 - Daily activity tracking.
@@ -101,94 +92,119 @@ A gamified engagement system designed to reward meaningful social interactions.
 - Streak-based reward multipliers.
 
 **Quests & Challenges**
-- Daily and weekly challenges.
+- Daily and weekly engagement challenges.
 - Progress tracking.
 - Reward milestones.
 
 **Vanguard Leveling**
 - XP progression.
-- Achievement badges.
+- Unlockable achievement badges.
 - Level-up notifications.
 
 **Global Leaderboards**
 - Top 10 community contributors.
 - User rankings and XP comparison.
 
-## 5. Couple Mode 💜
+### 💜 5. Couple Mode
 
 - Relationship linking through mutual consent.
-- Shared anniversaries.
+- Shared relationship anniversaries.
 - Couple streak multipliers.
 - Combined points milestones.
 - Shared achievements.
 
-**Privacy:** Personal points remain separate, and private direct messages are never exposed to linked partners.
+**Privacy Protection:** Personal points remain separate, and private direct messages are never exposed to linked partners.
 
-## 6. Administration & Governance
+### 🛡️ 6. Administration & Governance
 
 - Platform analytics.
 - User, server, and message statistics.
 - Points transaction monitoring.
 - User suspension and restoration.
 - Moderation report management.
-- Reward rule configuration.
+- Reward rules and daily cap configuration.
 - Audit logs and transaction inspection.
 
----
+### 🎨 7. Premium UI & Animations
 
-# 🎨 Premium UI & Animations
-
-LINKORA aims to deliver a polished, modern, and interactive experience.
-
-| Area | Animation |
-|---|---|
-| Global Interface | Smooth page transitions and fade-in effects |
-| Sidebar | Sliding navigation and hover effects |
-| Messaging | Animated messages and typing indicators |
-| Stories | Gradient story rings and smooth transitions |
-| Rewards | Animated counters and XP progress bars |
-| Achievements | Level-up celebrations and confetti |
-| Voice & Video | Pulsing speaker indicators |
-| Couple Mode | Animated milestones and subtle effects |
-| Authentication | Animated logo and gradient backgrounds |
+- Smooth page transitions.
+- Animated navigation and hover effects.
+- Message entrance animations.
+- Typing indicators.
+- Animated story rings.
+- Reward counters and XP progress bars.
+- Achievement celebrations.
+- Pulsing active speaker indicators.
+- Interactive login and registration screens.
 
 ---
 
-# 🖼️ Application Showcase
+## 🛠️ Technology Stack
 
 <div align="center">
 
-### 💬 Real-Time Messaging
+### Frontend Technologies
 
-<img src="YOUR_CHAT_GIF_URL" width="90%" alt="LINKORA Chat Animation"/>
+<img src="https://skillicons.dev/icons?i=react,vite,js,html,css,tailwind&theme=dark" alt="Frontend technologies"/>
 
-### 📱 Social Status Stories
+### Backend & Database
 
-<img src="YOUR_STORIES_GIF_URL" width="90%" alt="LINKORA Stories Animation"/>
+<img src="https://skillicons.dev/icons?i=nodejs,express,postgres,sqlite,redis,prisma&theme=dark" alt="Backend technologies"/>
 
-### 🎯 Talk-to-Earn Reward Dashboard
+### Tools & Deployment
 
-<img src="YOUR_REWARDS_GIF_URL" width="90%" alt="LINKORA Rewards Animation"/>
-
-### 🎙️ Voice & Video Communication
-
-<img src="YOUR_VOICE_GIF_URL" width="90%" alt="LINKORA Voice and Video Animation"/>
+<img src="https://skillicons.dev/icons?i=docker,git,github,vercel,aws&theme=dark" alt="Development tools"/>
 
 </div>
 
-> Replace the placeholder GIF URLs with actual screen recordings of your application. Until then, these showcase areas will display broken-image placeholders.
+| Component | Technology |
+|---|---|
+| Frontend | React |
+| Build Tool | Vite |
+| Backend | Node.js |
+| Database | SQLite / PostgreSQL |
+| ORM | Prisma |
+| Real-Time Communication | Socket.IO |
+| Voice & Video | WebRTC |
+| Caching & Scaling | Redis |
+| Styling | CSS / Tailwind CSS |
+| Animations | Framer Motion |
+| Icons | Lucide React |
+| Containerization | Docker |
+| Deployment | Vercel, Render, Railway |
 
 ---
 
-# 📁 Project Structure
+## 🏗️ System Architecture
+
+```mermaid
+flowchart TD
+    A["LINKORA Users"] --> B["React Frontend"]
+    B --> C["Node.js Backend"]
+    B <--> D["Socket.IO"]
+    B <--> E["WebRTC"]
+    C --> F["Authentication"]
+    C --> G["Messaging Service"]
+    C --> H["Reward Engine"]
+    C --> I["Community Service"]
+    C --> J["Admin Service"]
+    F --> K[("PostgreSQL / SQLite")]
+    G --> K
+    H --> K
+    I --> K
+    J --> K
+    C <--> L[("Redis")]
+```
+
+---
+
+## 📁 Project Structure
 
 ```text
 LINKORA/
 │
 ├── frontend/
 │   ├── public/
-│   │   └── linkora-logo.svg
-│   │
 │   ├── src/
 │   │   ├── components/
 │   │   ├── pages/
@@ -226,27 +242,28 @@ LINKORA/
 └── README.md
 ```
 
-*This represents the documented project organization; actual filenames may vary.*
+*The structure above represents the documented organization. Actual filenames may vary.*
 
 ---
 
-# 🚀 Getting Started
+## 🚀 Getting Started
 
-## Prerequisites
+### Prerequisites
 
 - Node.js v18 or higher.
 - npm.
 - Git.
 - Docker (optional).
 
-## 1. Clone the Repository
+### 1. Clone the Repository
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/abhijeetnayak344/LINKORA.git
+
 cd LINKORA
 ```
 
-## 2. Install Dependencies
+### 2. Install Dependencies
 
 **Backend**
 
@@ -262,19 +279,35 @@ cd ../frontend
 npm install
 ```
 
-## 3. Configure the Database
+### 3. Configure the Database
+
+Navigate to the backend directory:
 
 ```bash
 cd ../backend
+```
 
+Generate the Prisma client:
+
+```bash
 npx prisma generate
+```
+
+Push the database schema:
+
+```bash
 npx prisma db push
+```
+
+Seed initial data:
+
+```bash
 npm run prisma:seed
 ```
 
 This initializes the database and creates demo users, default servers, channels, reward rules, and challenges.
 
-## 4. Run Automated Tests
+### 4. Run Automated Tests
 
 ```bash
 npm test
@@ -283,35 +316,44 @@ npm test
 The project reports 45 automated integration and end-to-end tests covering:
 
 - Authentication.
-- Rewards and anti-abuse.
+- Rewards and anti-abuse protection.
 - Servers and messaging.
 - Multi-user interactions.
 - Security access boundaries.
 
-**Reported Results: 45 Passed | 0 Failed**
+<div align="center">
 
-## 5. Build the Frontend
+<img src="https://img.shields.io/badge/Reported_Tests-45-7C3AED?style=for-the-badge"/>
+<img src="https://img.shields.io/badge/Reported_Passed-45-22C55E?style=for-the-badge"/>
+<img src="https://img.shields.io/badge/Reported_Failed-0-06B6D4?style=for-the-badge"/>
+
+</div>
+
+### 5. Build the Frontend
 
 ```bash
 cd ../frontend
+
 npm run build
 ```
 
-## 6. Build and Start the Backend
+### 6. Build and Start the Backend
 
 ```bash
 cd ../backend
+
 npm run build
+
 npm start
 ```
 
-Open LINKORA:
+Open the application:
 
 **http://localhost:5000**
 
 ---
 
-# 🔑 Demo Accounts
+## 🔑 Demo Accounts
 
 | Account | Email | Password | Role |
 |---|---|---|---|
@@ -319,13 +361,19 @@ Open LINKORA:
 | Alex | `alex@linkora.io` | `password123` | Server Moderator |
 | Maya | `maya@linkora.io` | `password123` | Couple Mode Partner |
 
-**Public Registration:** Users can independently create accounts using their email address, password, and unique username.
+### Public Registration
 
-*Demo credentials are intended for local testing only. Change them before production deployment.*
+LINKORA supports public registration, allowing users to create independent accounts using:
+
+- Email address.
+- Password.
+- Unique username.
+
+> **Security:** Demo credentials are intended for local testing only. Change or disable them before production deployment.
 
 ---
 
-# 🐳 Docker Deployment
+## 🐳 Docker Deployment
 
 LINKORA supports containerized deployment using Docker Compose.
 
@@ -342,13 +390,15 @@ LINKORA supports containerized deployment using Docker Compose.
 cp .env.example .env
 ```
 
-### 2. Build and Start
+Configure all required environment variables.
+
+### 2. Build and Start Containers
 
 ```bash
 docker compose up --build -d
 ```
 
-### 3. Service URLs
+### 3. Access Services
 
 | Service | Address |
 |---|---|
@@ -363,20 +413,24 @@ docker compose up --build -d
 docker compose down
 ```
 
-Persistent database data is preserved.
+This stops containers while preserving persistent database data.
 
 ---
 
-# 🌐 Cloud & Vercel Deployment
+## 🌐 Cloud & Vercel Deployment
 
 LINKORA supports separate frontend and backend deployment.
 
 ### Frontend – Vercel
 
-- React Single Page Application hosting.
+The React frontend is optimized for Single Page Application hosting.
+
+Features include:
+
 - Client-side routing.
 - Custom rewrite configuration.
 - Security headers.
+- Environment-based API configuration.
 
 Configure:
 
@@ -394,36 +448,35 @@ Supported deployment options:
 - Fly.io.
 - AWS ECS.
 
-The backend requires persistent hosting for WebSocket connections and real-time communication.
+The backend requires persistent hosting to support WebSocket connections and real-time communication.
 
 ### Media Storage
 
-The `StorageService` supports:
+The `StorageService` supports local storage and S3-compatible cloud object storage.
 
-- Local storage.
 - AWS S3.
 - Cloudflare R2.
 - MinIO.
 
-For detailed instructions, see [Deployment Guide](docs/deployment-guide.md).
+For detailed instructions, refer to the [Deployment Guide](docs/deployment-guide.md).
 
 ---
 
-# 🔐 Security Features
+## 🔐 Security Features
 
-- Authentication and authorization.
+- User authentication and authorization.
 - Role-based access control.
 - Private messaging access boundaries.
-- Duplicate message detection.
-- Anti-spam protection.
+- Anti-spam and duplicate message detection.
 - Daily reward earning limits.
 - Idempotent reward transactions.
 - Moderation and audit logs.
 - Secure environment variable management.
+- Protected database and API access.
 
 ---
 
-# 🧪 Testing
+## 🧪 Testing
 
 | Module | Testing Focus |
 |---|---|
@@ -435,76 +488,3 @@ For detailed instructions, see [Deployment Guide](docs/deployment-guide.md).
 | Multi-User E2E | Alice and Bob interactions |
 | Security | Access control boundaries |
 
-**Reported Test Summary: 45 Passed, 0 Failed.**
-
-See [Testing Report](docs/testing-report.md).
-
----
-
-# 📚 Technical Documentation
-
-| Document | Description |
-|---|---|
-| [System Architecture](docs/architecture.md) | Application architecture |
-| [Database Schema](docs/database.md) | Database models and relationships |
-| [REST API](docs/api.md) | API endpoints |
-| [WebSocket Events](docs/websocket-events.md) | Real-time communication |
-| [Security Architecture](docs/security.md) | Security implementation |
-| [Deployment Guide](docs/deployment-guide.md) | Production deployment |
-| [Testing Report](docs/testing-report.md) | Automated testing |
-
----
-
-# 🎯 Project Objectives
-
-The main objective of LINKORA is to transform traditional online communication into an engaging, interactive, and rewarding social experience.
-
-The platform aims to:
-
-- Simplify private and community-based communication.
-- Encourage meaningful social interactions.
-- Reward genuine engagement.
-- Build stronger digital communities.
-- Enable real-time voice and video communication.
-- Maintain privacy and prevent reward system abuse.
-
----
-
-# 🔮 Future Enhancements
-
-- AI-powered community moderation.
-- Smart message recommendations.
-- Advanced voice and video features.
-- Android and iOS applications.
-- Advanced community analytics.
-- Custom themes and profile customization.
-- Reward redemption system.
-- Additional gamification features.
-
----
-
-# 🤝 Contributing
-
-Contributions and suggestions are welcome!
-
-1. Fork the repository.
-2. Create a feature branch.
-3. Implement your changes.
-4. Test your implementation.
-5. Submit a pull request.
-
----
-
-# 📊 GitHub Activity
-
-<div align="center">
-
-<img src="https://github-readme-activity-graph.vercel.app/graph?username=AN-CODERN&theme=tokyo-night&hide_border=true&area=true" width="100%" alt="GitHub Activity Graph"/>
-
-</div>
-
----
-
-<div align="center">
-
-<img

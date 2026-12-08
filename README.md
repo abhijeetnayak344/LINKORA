@@ -1,6 +1,6 @@
  <div align="center">
 
-<img src="frontend/public/linkora-logo.svg" width="140" alt="LINKORA Logo"/>
+<img src="frontend/public/linkora-logo.svg" width="140"/>
 
 # LINKORA
 

@@ -1,0 +1,101 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: linkora_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-linkora}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-linkora_secure_password_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-linkora_db}
+    expose:
+      - "5432"
+    ports:
+      # Bound strictly to localhost loopback, never exposed publicly
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - linkora_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-linkora} -d ${POSTGRES_DB:-linkora_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: linkora_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    expose:
+      - "6379"
+    ports:
+      # Bound strictly to localhost loopback, never exposed publicly
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - linkora_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: linkora_backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-linkora}:${POSTGRES_PASSWORD:-linkora_secure_password_2026}@postgres:5432/${POSTGRES_DB:-linkora_db}?schema=public"
+      REDIS_URL: "redis://redis:6379"
+      ENABLE_REDIS: "true"
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-linkora_production_access_secret_2026_xyz}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-linkora_production_refresh_secret_2026_abc}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
+      STORAGE_TYPE: ${STORAGE_TYPE:-local}
+    ports:
+      - "5000:5000"
+    volumes:
+      - backend_uploads:/app/uploads
+    networks:
+      - linkora_network
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:5000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: linkora_frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+    networks:
+      - linkora_network
+
+networks:
+  linkora_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  backend_uploads:

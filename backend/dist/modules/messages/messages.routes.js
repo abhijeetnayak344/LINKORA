@@ -1,0 +1,15 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const messages_controller_1 = require("./messages.controller");
+const auth_middleware_1 = require("../../middleware/auth.middleware");
+const router = (0, express_1.Router)();
+router.use(auth_middleware_1.authenticate);
+router.get('/channel/:channelId', (req, res) => messages_controller_1.messagesController.getChannelMessages(req, res));
+router.get('/conversation/:conversationId', (req, res) => messages_controller_1.messagesController.getConversationMessages(req, res));
+router.post('/', (req, res) => messages_controller_1.messagesController.sendMessage(req, res));
+router.patch('/:id', (req, res) => messages_controller_1.messagesController.editMessage(req, res));
+router.delete('/:id', (req, res) => messages_controller_1.messagesController.deleteMessage(req, res));
+router.post('/:id/react', (req, res) => messages_controller_1.messagesController.toggleReaction(req, res));
+router.post('/:id/pin', (req, res) => messages_controller_1.messagesController.togglePin(req, res));
+exports.default = router;

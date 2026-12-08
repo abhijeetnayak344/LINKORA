@@ -1,0 +1,12 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const couples_controller_1 = require("./couples.controller");
+const auth_middleware_1 = require("../../middleware/auth.middleware");
+const router = (0, express_1.Router)();
+router.use(auth_middleware_1.authenticate);
+router.get('/profile', (req, res) => couples_controller_1.couplesController.getProfile(req, res));
+router.post('/invite', (req, res) => couples_controller_1.couplesController.sendInvitation(req, res));
+router.post('/respond', (req, res) => couples_controller_1.couplesController.respondInvitation(req, res));
+router.post('/unlink/:id', (req, res) => couples_controller_1.couplesController.unlink(req, res));
+exports.default = router;

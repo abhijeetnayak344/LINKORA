@@ -1,0 +1,12 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const statuses_controller_1 = require("./statuses.controller");
+const auth_middleware_1 = require("../../middleware/auth.middleware");
+const router = (0, express_1.Router)();
+router.use(auth_middleware_1.authenticate);
+router.post('/', (req, res) => statuses_controller_1.statusesController.createStatus(req, res));
+router.get('/feed', (req, res) => statuses_controller_1.statusesController.getFeedStatuses(req, res));
+router.post('/:id/view', (req, res) => statuses_controller_1.statusesController.markViewed(req, res));
+router.post('/:id/react', (req, res) => statuses_controller_1.statusesController.reactToStatus(req, res));
+exports.default = router;

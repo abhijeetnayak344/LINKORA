@@ -1,0 +1,11 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const channels_controller_1 = require("./channels.controller");
+const auth_middleware_1 = require("../../middleware/auth.middleware");
+const router = (0, express_1.Router)();
+router.use(auth_middleware_1.authenticate);
+router.post('/', (req, res) => channels_controller_1.channelsController.createChannel(req, res));
+router.get('/:id', (req, res) => channels_controller_1.channelsController.getChannel(req, res));
+router.delete('/:id', (req, res) => channels_controller_1.channelsController.deleteChannel(req, res));
+exports.default = router;

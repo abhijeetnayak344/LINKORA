@@ -1,0 +1,10 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const calls_controller_1 = require("./calls.controller");
+const auth_middleware_1 = require("../../middleware/auth.middleware");
+const router = (0, express_1.Router)();
+router.use(auth_middleware_1.authenticate);
+router.get('/ice-servers', (req, res) => calls_controller_1.callsController.getIceConfig(req, res));
+router.get('/channel/:channelId', (req, res) => calls_controller_1.callsController.getChannelCall(req, res));
+exports.default = router;

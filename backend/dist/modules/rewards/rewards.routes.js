@@ -1,0 +1,10 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const rewards_controller_1 = require("./rewards.controller");
+const auth_middleware_1 = require("../../middleware/auth.middleware");
+const router = (0, express_1.Router)();
+router.use(auth_middleware_1.authenticate);
+router.get('/dashboard', (req, res) => rewards_controller_1.rewardsController.getDashboard(req, res));
+router.post('/streak/claim', (req, res) => rewards_controller_1.rewardsController.checkInStreak(req, res));
+exports.default = router;

@@ -1,0 +1,11 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const conversations_controller_1 = require("./conversations.controller");
+const auth_middleware_1 = require("../../middleware/auth.middleware");
+const router = (0, express_1.Router)();
+router.use(auth_middleware_1.authenticate);
+router.get('/', (req, res) => conversations_controller_1.conversationsController.getUserConversations(req, res));
+router.post('/direct', (req, res) => conversations_controller_1.conversationsController.getOrCreateDirectConversation(req, res));
+router.post('/group', (req, res) => conversations_controller_1.conversationsController.createGroupConversation(req, res));
+exports.default = router;

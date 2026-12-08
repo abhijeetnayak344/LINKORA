@@ -1,0 +1,14 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const servers_controller_1 = require("./servers.controller");
+const auth_middleware_1 = require("../../middleware/auth.middleware");
+const router = (0, express_1.Router)();
+router.use(auth_middleware_1.authenticate);
+router.post('/', (req, res) => servers_controller_1.serversController.createServer(req, res));
+router.get('/', (req, res) => servers_controller_1.serversController.getUserServers(req, res));
+router.get('/discover', (req, res) => servers_controller_1.serversController.discoverServers(req, res));
+router.post('/join', (req, res) => servers_controller_1.serversController.joinByInvite(req, res));
+router.get('/:id', (req, res) => servers_controller_1.serversController.getServerDetails(req, res));
+router.delete('/:id/leave', (req, res) => servers_controller_1.serversController.leaveServer(req, res));
+exports.default = router;

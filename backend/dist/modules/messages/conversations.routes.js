@@ -8,4 +8,5 @@ router.use(auth_middleware_1.authenticate);
 router.get('/', (req, res) => conversations_controller_1.conversationsController.getUserConversations(req, res));
 router.post('/direct', (req, res) => conversations_controller_1.conversationsController.getOrCreateDirectConversation(req, res));
 router.post('/group', (req, res) => conversations_controller_1.conversationsController.createGroupConversation(req, res));
+router.post('/:id/read', (req, res) => conversations_controller_1.conversationsController.markAsRead(req, res));
 exports.default = router;

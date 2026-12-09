@@ -29,6 +29,7 @@ class MessagesService {
                     include: { profile: true },
                 },
                 attachments: true,
+                receipts: true,
                 reactions: {
                     include: {
                         user: { select: { id: true, username: true } },
@@ -65,6 +66,7 @@ class MessagesService {
                     include: { profile: true },
                 },
                 attachments: true,
+                receipts: true,
                 reactions: {
                     include: {
                         user: { select: { id: true, username: true } },
@@ -142,6 +144,7 @@ class MessagesService {
                     include: { profile: true },
                 },
                 attachments: true,
+                receipts: true,
                 reactions: true,
                 replyTo: {
                     include: {
@@ -152,6 +155,31 @@ class MessagesService {
                 },
             },
         });
+        // Update conversation timestamp and unread counts if DM/Group
+        let otherMemberIds = [];
+        if (data.conversationId) {
+            await prisma_1.prisma.conversation.update({
+                where: { id: data.conversationId },
+                data: { updatedAt: new Date() },
+            });
+            const otherMembers = await prisma_1.prisma.conversationMember.findMany({
+                where: {
+                    conversationId: data.conversationId,
+                    userId: { not: userId },
+                },
+                select: { userId: true },
+            });
+            otherMemberIds = otherMembers.map((m) => m.userId);
+            if (otherMemberIds.length > 0) {
+                await prisma_1.prisma.conversationMember.updateMany({
+                    where: {
+                        conversationId: data.conversationId,
+                        userId: { in: otherMemberIds },
+                    },
+                    data: { unreadCount: { increment: 1 } },
+                });
+            }
+        }
         // Evaluate engagement points for sender (anti-abuse checked!)
         const rewardResult = await rewards_service_1.rewardService.processEngagement({
             userId,
@@ -163,6 +191,48 @@ class MessagesService {
         return {
             message,
             rewardResult,
+            otherMemberIds,
+        };
+    }
+    async markConversationAsRead(conversationId, userId) {
+        const member = await prisma_1.prisma.conversationMember.findUnique({
+            where: {
+                conversationId_userId: { conversationId, userId },
+            },
+        });
+        if (!member) {
+            throw new Error('Access denied: You are not a participant in this conversation');
+        }
+        await prisma_1.prisma.conversationMember.update({
+            where: {
+                conversationId_userId: { conversationId, userId },
+            },
+            data: { unreadCount: 0 },
+        });
+        const unreadMessages = await prisma_1.prisma.message.findMany({
+            where: {
+                conversationId,
+                senderId: { not: userId },
+            },
+            select: { id: true },
+            take: 100,
+            orderBy: { createdAt: 'desc' },
+        });
+        const now = new Date();
+        for (const msg of unreadMessages) {
+            await prisma_1.prisma.messageReceipt.upsert({
+                where: {
+                    messageId_userId: { messageId: msg.id, userId },
+                },
+                update: { status: 'READ', readAt: now },
+                create: { messageId: msg.id, userId, status: 'READ', readAt: now },
+            });
+        }
+        return {
+            conversationId,
+            readerId: userId,
+            messageIds: unreadMessages.map((m) => m.id),
+            readAt: now.toISOString(),
         };
     }
     async editMessage(messageId, userId, newContent) {
@@ -181,6 +251,7 @@ class MessagesService {
             include: {
                 sender: { include: { profile: true } },
                 attachments: true,
+                receipts: true,
                 reactions: true,
             },
         });

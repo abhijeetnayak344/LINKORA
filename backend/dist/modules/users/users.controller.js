@@ -34,6 +34,16 @@ class UsersController {
             return (0, response_1.sendError)(res, err.message, 400);
         }
     }
+    async getDirectory(req, res) {
+        try {
+            const q = req.query.q || '';
+            const users = await users_service_1.usersService.getDirectory(req.user.userId, q);
+            return (0, response_1.sendSuccess)(res, users);
+        }
+        catch (err) {
+            return (0, response_1.sendError)(res, err.message, 400);
+        }
+    }
 }
 exports.UsersController = UsersController;
 exports.usersController = new UsersController();

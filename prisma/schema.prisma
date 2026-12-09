@@ -47,6 +47,7 @@ model User {
   reportsFiled     Report[]             @relation("Reporter")
   reportsAgainst   Report[]             @relation("ReportedUser")
   auditLogs        AuditLog[]           @relation("AuditActor")
+  rewardRedemptions RewardRedemption[]
 }
 
 model UserProfile {
@@ -503,4 +504,33 @@ model AuditLog {
   details    String?  // JSON string
   ipAddress  String?
   createdAt  DateTime @default(now())
+}
+
+model RewardItem {
+  id          String             @id @default(uuid())
+  title       String
+  description String
+  category    String             // GIRLS, MENS, UNISEX
+  subCategory String             @default("Lifestyle")
+  pointsCost  Int
+  icon        String             @default("🎁")
+  badge       String?
+  stock       Int                @default(50)
+  isActive    Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+
+  redemptions RewardRedemption[]
+}
+
+model RewardRedemption {
+  id             String     @id @default(uuid())
+  userId         String
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemId         String
+  item           RewardItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  pointsSpent    Int
+  redemptionCode String     @unique
+  status         String     @default("CONFIRMED") // CONFIRMED, SHIPPED, DELIVERED
+  shippingNote   String?
+  createdAt      DateTime   @default(now())
 }

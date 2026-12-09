@@ -7,6 +7,7 @@ const router = (0, express_1.Router)();
 router.use(auth_middleware_1.authenticate);
 router.get('/channel/:channelId', (req, res) => messages_controller_1.messagesController.getChannelMessages(req, res));
 router.get('/conversation/:conversationId', (req, res) => messages_controller_1.messagesController.getConversationMessages(req, res));
+router.post('/conversation/:conversationId/read', (req, res) => messages_controller_1.messagesController.markConversationRead(req, res));
 router.post('/', (req, res) => messages_controller_1.messagesController.sendMessage(req, res));
 router.patch('/:id', (req, res) => messages_controller_1.messagesController.editMessage(req, res));
 router.delete('/:id', (req, res) => messages_controller_1.messagesController.deleteMessage(req, res));

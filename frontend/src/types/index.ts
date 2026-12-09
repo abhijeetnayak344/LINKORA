@@ -94,6 +94,14 @@ export interface Conversation {
   updatedAt: string;
 }
 
+export interface MessageReceipt {
+  id: string;
+  messageId: string;
+  userId: string;
+  status: 'SENT' | 'DELIVERED' | 'READ';
+  readAt?: string;
+}
+
 export interface Message {
   id: string;
   channelId?: string;
@@ -107,6 +115,7 @@ export interface Message {
   replyTo?: Message;
   attachments: MessageAttachment[];
   reactions: MessageReaction[];
+  receipts?: MessageReceipt[];
   createdAt: string;
 }
 
@@ -189,6 +198,31 @@ export interface LeaderboardEntry {
   avatarUrl?: string;
   points: number;
   level: number;
+}
+
+export interface RewardItem {
+  id: string;
+  title: string;
+  description: string;
+  category: 'GIRLS' | 'MENS' | 'UNISEX';
+  subCategory: string;
+  pointsCost: number;
+  icon: string;
+  badge?: string | null;
+  stock: number;
+  isActive: boolean;
+}
+
+export interface RewardRedemption {
+  id: string;
+  userId: string;
+  itemId: string;
+  pointsSpent: number;
+  redemptionCode: string;
+  status: string;
+  shippingNote?: string | null;
+  createdAt: string;
+  item: RewardItem;
 }
 
 export interface CoupleProfile {

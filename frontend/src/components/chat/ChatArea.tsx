@@ -1,19 +1,28 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useServerStore } from '../../store/useServerStore';
 import { useChatStore } from '../../store/useChatStore';
-import { useAuthStore } from '../../store/useAuthStore';
 import { socketService } from '../../services/socket';
 import { MessageItem } from './MessageItem';
 import { MessageComposer } from './MessageComposer';
 import { Message } from '../../types';
-import { Hash, Pin, Search, Bell, Users, MessageSquare, Sparkles } from 'lucide-react';
+import {
+  Hash,
+  Pin,
+  Search,
+  Users,
+  MessageCircle,
+  MessageSquarePlus,
+  Gift,
+  CircleDot,
+} from 'lucide-react';
 
 interface Props {
   onToggleMembers?: () => void;
+  onNewChat?: () => void;
 }
 
-export const ChatArea: React.FC<Props> = ({ onToggleMembers }) => {
-  const { activeServer, activeChannel, activeView } = useServerStore();
+export const ChatArea: React.FC<Props> = ({ onToggleMembers, onNewChat }) => {
+  const { activeServer, activeChannel, setActiveView } = useServerStore();
   const {
     messages,
     activeConversation,
@@ -25,7 +34,6 @@ export const ChatArea: React.FC<Props> = ({ onToggleMembers }) => {
     togglePin,
     typingUsers,
   } = useChatStore();
-  const { user } = useAuthStore();
 
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [showPinnedOnly, setShowPinnedOnly] = useState(false);
@@ -73,43 +81,66 @@ export const ChatArea: React.FC<Props> = ({ onToggleMembers }) => {
     return true;
   });
 
+  const formatDateLabel = (iso: string) => {
+    const d = new Date(iso);
+    const today = new Date();
+    const yesterday = new Date(Date.now() - 86400000);
+    if (d.toDateString() === today.toDateString()) return 'Today';
+    if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+    return d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
   if (!activeChannel && !activeConversation) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center bg-[#0B0E17] p-8 text-center select-none">
-        <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-purple-600/20 to-indigo-600/20 border border-purple-500/30 flex items-center justify-center mb-6 shadow-2xl shadow-purple-500/10">
-          <img src="/linkora-logo.svg" alt="LINKORA" className="w-12 h-12" />
+      <div className="flex-1 flex flex-col items-center justify-center bg-[#0B0E17] p-8 text-center select-none relative overflow-hidden">
+        <div className="absolute w-96 h-96 bg-purple-600/10 rounded-full blur-[120px] pointer-events-none" />
+        <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-purple-600/25 to-indigo-600/25 border border-purple-500/30 flex items-center justify-center mb-6 shadow-2xl shadow-purple-500/10">
+          <MessageCircle className="w-10 h-10 text-purple-400" />
         </div>
         <h2 className="text-2xl font-black text-white tracking-tight mb-2">
-          Connect More. Earn Together.
+          LINKORA WhatsApp Chat
         </h2>
-        <p className="text-sm text-gray-400 max-w-md mb-8">
-          Welcome to LINKORA! Choose a community server channel on the left to start chatting and earning reward points, or initiate a direct conversation.
+        <p className="text-sm text-gray-400 max-w-md mb-7 leading-relaxed">
+          Pick any conversation from the left sidebar or start a new 1-on-1 or group chat! Every genuine message earns points you can redeem in the Rewards Shop.
         </p>
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {onNewChat && (
+            <button
+              onClick={onNewChat}
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-sm transition shadow-lg shadow-purple-600/25 flex items-center space-x-2"
+            >
+              <MessageSquarePlus className="w-4 h-4" />
+              <span>Start New Chat</span>
+            </button>
+          )}
           <button
-            onClick={() => useServerStore.getState().setActiveView('dms')}
-            className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm transition shadow-lg shadow-purple-600/25 flex items-center space-x-2"
+            onClick={() => setActiveView('redeem')}
+            className="px-5 py-2.5 rounded-xl bg-pink-600/15 hover:bg-pink-600/25 text-pink-300 border border-pink-500/30 font-bold text-sm transition flex items-center space-x-2"
           >
-            <MessageSquare className="w-4 h-4" />
-            <span>Open Direct Messages</span>
+            <Gift className="w-4 h-4 text-pink-400" />
+            <span>Redeem Rewards Shop</span>
           </button>
           <button
-            onClick={() => useServerStore.getState().setActiveView('rewards')}
+            onClick={() => setActiveView('status')}
             className="px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 font-semibold text-sm transition flex items-center space-x-2"
           >
-            <Sparkles className="w-4 h-4 text-amber-400" />
-            <span>Reward Dashboard</span>
+            <CircleDot className="w-4 h-4 text-fuchsia-400" />
+            <span>24h Status Stories</span>
           </button>
         </div>
       </div>
     );
   }
 
+  const isWhatsAppMode = Boolean(!activeChannel && activeConversation);
+  const directPeer = activeConversation?.type === 'DIRECT' ? activeConversation.otherMembers[0] : null;
+  const isPeerOnline = directPeer?.presence === 'ONLINE';
+
   return (
     <div className="flex-1 flex flex-col bg-[#0B0E17] min-w-0 z-10">
       {/* Top Header */}
-      <div className="h-12 border-b border-white/5 px-4 flex items-center justify-between shadow-sm select-none">
-        <div className="flex items-center space-x-2.5 min-w-0">
+      <div className="h-14 border-b border-white/5 px-4 flex items-center justify-between shadow-sm select-none bg-[#0E1322]/90 backdrop-blur-md">
+        <div className="flex items-center space-x-3 min-w-0">
           {activeChannel ? (
             <>
               <Hash className="w-5 h-5 text-purple-400 flex-shrink-0" />
@@ -125,19 +156,60 @@ export const ChatArea: React.FC<Props> = ({ onToggleMembers }) => {
             </>
           ) : activeConversation ? (
             <>
-              <MessageSquare className="w-5 h-5 text-purple-400 flex-shrink-0" />
-              <span className="font-bold text-white text-sm truncate">{activeConversation.displayName}</span>
-              <span className="text-xs text-gray-400">Direct Conversation</span>
+              <div className="relative flex-shrink-0">
+                {activeConversation.type === 'GROUP' && !activeConversation.avatarUrl ? (
+                  <div className="w-9 h-9 rounded-full bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-indigo-300">
+                    <Users className="w-4 h-4" />
+                  </div>
+                ) : (
+                  <img
+                    src={
+                      activeConversation.avatarUrl ||
+                      `https://api.dicebear.com/7.x/bottts/svg?seed=${directPeer?.username || activeConversation.id}`
+                    }
+                    alt={activeConversation.displayName}
+                    className="w-9 h-9 rounded-full bg-[#181F38] object-cover ring-1 ring-white/10"
+                  />
+                )}
+                {isPeerOnline && (
+                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#0E1322]" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-white text-sm truncate">{activeConversation.displayName}</div>
+                <div className="text-[11px] truncate">
+                  {currentTypingUsers.length > 0 ? (
+                    <span className="text-emerald-400 font-semibold">typing...</span>
+                  ) : activeConversation.type === 'GROUP' ? (
+                    <span className="text-gray-400">
+                      {activeConversation.otherMembers.length + 1} members • Group Chat
+                    </span>
+                  ) : isPeerOnline ? (
+                    <span className="text-emerald-400">online</span>
+                  ) : (
+                    <span className="text-gray-400">@{directPeer?.username || 'user'} • offline</span>
+                  )}
+                </div>
+              </div>
             </>
           ) : null}
         </div>
 
         {/* Header Right Action Icons */}
-        <div className="flex items-center space-x-2">
-          {/* Pinned Messages Toggle */}
+        <div className="flex items-center space-x-1.5">
+          {isWhatsAppMode && onNewChat && (
+            <button
+              onClick={onNewChat}
+              className="p-2 text-gray-400 hover:text-purple-300 hover:bg-white/5 rounded-lg transition"
+              title="New Chat"
+            >
+              <MessageSquarePlus className="w-4 h-4" />
+            </button>
+          )}
+
           <button
             onClick={() => setShowPinnedOnly(!showPinnedOnly)}
-            className={`p-1.5 rounded-lg transition ${
+            className={`p-2 rounded-lg transition ${
               showPinnedOnly ? 'bg-amber-500/20 text-amber-400' : 'text-gray-400 hover:text-white hover:bg-white/5'
             }`}
             title="Pinned Messages"
@@ -145,10 +217,9 @@ export const ChatArea: React.FC<Props> = ({ onToggleMembers }) => {
             <Pin className="w-4 h-4" />
           </button>
 
-          {/* Search Toggle */}
           <button
             onClick={() => setShowSearch(!showSearch)}
-            className={`p-1.5 rounded-lg transition ${
+            className={`p-2 rounded-lg transition ${
               showSearch ? 'bg-purple-600/20 text-purple-400' : 'text-gray-400 hover:text-white hover:bg-white/5'
             }`}
             title="Search Messages"
@@ -156,11 +227,10 @@ export const ChatArea: React.FC<Props> = ({ onToggleMembers }) => {
             <Search className="w-4 h-4" />
           </button>
 
-          {/* Toggle Members Sidebar */}
           {onToggleMembers && activeServer && (
             <button
               onClick={onToggleMembers}
-              className="p-1.5 text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition"
+              className="p-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition"
               title="Toggle Members List"
             >
               <Users className="w-4 h-4" />
@@ -177,7 +247,7 @@ export const ChatArea: React.FC<Props> = ({ onToggleMembers }) => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search channel messages or authors..."
+            placeholder="Search messages in this chat..."
             className="flex-1 bg-transparent border-none text-xs text-white placeholder-gray-500 focus:outline-none"
           />
           {searchQuery && (
@@ -189,44 +259,73 @@ export const ChatArea: React.FC<Props> = ({ onToggleMembers }) => {
       )}
 
       {/* Message Feed */}
-      <div className="flex-1 overflow-y-auto p-2 space-y-1">
-        {/* Welcome Header */}
-        <div className="px-4 py-8 text-center select-none border-b border-white/5 mb-4">
-          <div className="w-16 h-16 bg-purple-600/10 rounded-3xl mx-auto flex items-center justify-center mb-3 ring-1 ring-purple-500/30">
-            {activeChannel ? (
-              <Hash className="w-8 h-8 text-purple-400" />
-            ) : (
-              <MessageSquare className="w-8 h-8 text-purple-400" />
-            )}
+      <div
+        className="flex-1 overflow-y-auto py-4 space-y-1 relative"
+        style={
+          isWhatsAppMode
+            ? {
+                backgroundImage:
+                  'radial-gradient(rgba(139, 92, 246, 0.08) 1px, transparent 1px)',
+                backgroundSize: '22px 22px',
+              }
+            : undefined
+        }
+      >
+        {/* Welcome / Encryption-style Banner */}
+        {isWhatsAppMode ? (
+          <div className="px-4 py-3 text-center select-none mb-2">
+            <span className="inline-block bg-[#151C30]/90 border border-purple-500/20 text-[11px] text-gray-300 px-3.5 py-1.5 rounded-xl shadow">
+              💬 Messages with <strong className="text-white">{activeConversation?.displayName}</strong> earn LINKORA points automatically!
+            </span>
           </div>
-          <h2 className="text-xl font-extrabold text-white">
-            Welcome to {activeChannel ? `#${activeChannel.name}` : activeConversation?.displayName}!
-          </h2>
-          <p className="text-xs text-gray-400 mt-1 max-w-md mx-auto">
-            This is the start of the {activeChannel ? `#${activeChannel.name}` : 'conversation'} channel. Genuine messages earn LINKORA points and build streaks!
-          </p>
-        </div>
+        ) : (
+          <div className="px-4 py-8 text-center select-none border-b border-white/5 mb-4">
+            <div className="w-16 h-16 bg-purple-600/10 rounded-3xl mx-auto flex items-center justify-center mb-3 ring-1 ring-purple-500/30">
+              <Hash className="w-8 h-8 text-purple-400" />
+            </div>
+            <h2 className="text-xl font-extrabold text-white">Welcome to #{activeChannel?.name}!</h2>
+            <p className="text-xs text-gray-400 mt-1 max-w-md mx-auto">
+              This is the start of the #{activeChannel?.name} channel. Genuine messages earn LINKORA points and build streaks!
+            </p>
+          </div>
+        )}
 
-        {/* Message Items */}
-        {filteredMessages.map((msg) => (
-          <MessageItem
-            key={msg.id}
-            message={msg}
-            onReply={(m) => setReplyingTo(m)}
-            onEdit={editMessage}
-            onDelete={deleteMessage}
-            onReact={toggleReaction}
-            onPin={togglePin}
-          />
-        ))}
+        {/* Messages with Date Separators in WhatsApp Mode */}
+        {filteredMessages.map((msg, idx) => {
+          const prev = filteredMessages[idx - 1];
+          const currentLabel = formatDateLabel(msg.createdAt);
+          const prevLabel = prev ? formatDateLabel(prev.createdAt) : null;
+          const showDatePill = isWhatsAppMode && currentLabel !== prevLabel;
+
+          return (
+            <React.Fragment key={msg.id}>
+              {showDatePill && (
+                <div className="flex justify-center my-3 select-none">
+                  <span className="bg-[#151C30]/95 border border-white/10 text-[11px] font-semibold text-gray-300 px-3 py-1 rounded-full shadow">
+                    {currentLabel}
+                  </span>
+                </div>
+              )}
+              <MessageItem
+                message={msg}
+                variant={isWhatsAppMode ? 'whatsapp' : 'discord'}
+                onReply={(m) => setReplyingTo(m)}
+                onEdit={editMessage}
+                onDelete={deleteMessage}
+                onReact={toggleReaction}
+                onPin={togglePin}
+              />
+            </React.Fragment>
+          );
+        })}
 
         <div ref={messagesEndRef} />
       </div>
 
       {/* Typing Indicators */}
       {currentTypingUsers.length > 0 && (
-        <div className="px-5 py-1 text-xs text-purple-400 italic flex items-center space-x-1.5 animate-pulse">
-          <span className="w-1.5 h-1.5 bg-purple-400 rounded-full" />
+        <div className="px-5 py-1.5 text-xs text-emerald-400 italic flex items-center space-x-1.5 animate-pulse bg-[#0B0E17]">
+          <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full" />
           <span>
             {currentTypingUsers.join(', ')} {currentTypingUsers.length === 1 ? 'is' : 'are'} typing...
           </span>
@@ -235,7 +334,7 @@ export const ChatArea: React.FC<Props> = ({ onToggleMembers }) => {
 
       {/* Message Composer */}
       <MessageComposer
-        placeholder={`Message ${activeChannel ? '#' + activeChannel.name : '@' + (activeConversation?.displayName || 'User')}...`}
+        placeholder={`Message ${activeChannel ? '#' + activeChannel.name : activeConversation?.displayName || 'User'}...`}
         replyingTo={replyingTo}
         onCancelReply={() => setReplyingTo(null)}
         onSendMessage={handleSendMessage}

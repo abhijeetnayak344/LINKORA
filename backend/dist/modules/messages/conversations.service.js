@@ -3,6 +3,32 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.conversationsService = exports.ConversationsService = void 0;
 const prisma_1 = require("../../utils/prisma");
 class ConversationsService {
+    formatConversation(conv, userId, unreadCount = 0) {
+        const otherMembers = conv.members.filter((mem) => mem.userId !== userId);
+        const displayName = conv.type === 'DIRECT'
+            ? otherMembers[0]?.user.profile?.displayName || otherMembers[0]?.user.username || 'Direct Message'
+            : conv.name || otherMembers.map((om) => om.user.username).join(', ');
+        const avatarUrl = conv.type === 'DIRECT'
+            ? otherMembers[0]?.user.profile?.avatarUrl
+            : conv.iconUrl || 'https://api.dicebear.com/7.x/identicon/svg?seed=' + conv.id;
+        return {
+            id: conv.id,
+            type: conv.type,
+            displayName,
+            avatarUrl,
+            members: conv.members || [],
+            otherMembers: otherMembers.map((om) => ({
+                userId: om.user.id,
+                username: om.user.username,
+                displayName: om.user.profile?.displayName || om.user.username,
+                avatarUrl: om.user.profile?.avatarUrl,
+                presence: om.user.profile?.presence || 'OFFLINE',
+            })),
+            lastMessage: conv.messages?.[0] || null,
+            unreadCount,
+            updatedAt: conv.updatedAt,
+        };
+    }
     async getUserConversations(userId) {
         const memberships = await prisma_1.prisma.conversationMember.findMany({
             where: { userId },
@@ -30,32 +56,7 @@ class ConversationsService {
             },
             orderBy: { conversation: { updatedAt: 'desc' } },
         });
-        return memberships.map((m) => {
-            const conv = m.conversation;
-            const otherMembers = conv.members.filter((mem) => mem.userId !== userId);
-            const displayName = conv.type === 'DIRECT'
-                ? otherMembers[0]?.user.profile?.displayName || otherMembers[0]?.user.username || 'Direct Message'
-                : conv.name || otherMembers.map((om) => om.user.username).join(', ');
-            const avatarUrl = conv.type === 'DIRECT'
-                ? otherMembers[0]?.user.profile?.avatarUrl
-                : conv.iconUrl || 'https://api.dicebear.com/7.x/identicon/svg?seed=' + conv.id;
-            return {
-                id: conv.id,
-                type: conv.type,
-                displayName,
-                avatarUrl,
-                otherMembers: otherMembers.map((om) => ({
-                    userId: om.user.id,
-                    username: om.user.username,
-                    displayName: om.user.profile?.displayName || om.user.username,
-                    avatarUrl: om.user.profile?.avatarUrl,
-                    presence: om.user.profile?.presence || 'OFFLINE',
-                })),
-                lastMessage: conv.messages[0] || null,
-                unreadCount: m.unreadCount,
-                updatedAt: conv.updatedAt,
-            };
-        });
+        return memberships.map((m) => this.formatConversation(m.conversation, userId, m.unreadCount));
     }
     async getOrCreateDirectConversation(userId, targetUserId) {
         if (userId === targetUserId) {
@@ -76,10 +77,18 @@ class ConversationsService {
                         user: { include: { profile: true } },
                     },
                 },
+                messages: {
+                    take: 1,
+                    orderBy: { createdAt: 'desc' },
+                    include: {
+                        sender: { select: { id: true, username: true } },
+                    },
+                },
             },
         });
         if (existing) {
-            return existing;
+            const myMembership = existing.members.find((m) => m.userId === userId);
+            return this.formatConversation(existing, userId, myMembership?.unreadCount || 0);
         }
         // Create new direct conversation
         const newConv = await prisma_1.prisma.conversation.create({
@@ -95,9 +104,16 @@ class ConversationsService {
                         user: { include: { profile: true } },
                     },
                 },
+                messages: {
+                    take: 1,
+                    orderBy: { createdAt: 'desc' },
+                    include: {
+                        sender: { select: { id: true, username: true } },
+                    },
+                },
             },
         });
-        return newConv;
+        return this.formatConversation(newConv, userId, 0);
     }
     async createGroupConversation(userId, name, memberIds) {
         const allMembers = Array.from(new Set([userId, ...memberIds]));
@@ -115,9 +131,80 @@ class ConversationsService {
                         user: { include: { profile: true } },
                     },
                 },
+                messages: {
+                    take: 1,
+                    orderBy: { createdAt: 'desc' },
+                    include: {
+                        sender: { select: { id: true, username: true } },
+                    },
+                },
             },
         });
-        return conv;
+        return this.formatConversation(conv, userId, 0);
+    }
+    async getFormattedConversationForUser(conversationId, userId) {
+        const conv = await prisma_1.prisma.conversation.findUnique({
+            where: { id: conversationId },
+            include: {
+                members: {
+                    include: {
+                        user: { include: { profile: true } },
+                    },
+                },
+                messages: {
+                    take: 1,
+                    orderBy: { createdAt: 'desc' },
+                    include: {
+                        sender: { select: { id: true, username: true } },
+                    },
+                },
+            },
+        });
+        if (!conv)
+            return null;
+        const myMembership = conv.members.find((m) => m.userId === userId);
+        return this.formatConversation(conv, userId, myMembership?.unreadCount || 0);
+    }
+    async markConversationRead(conversationId, userId) {
+        const membership = await prisma_1.prisma.conversationMember.findUnique({
+            where: {
+                conversationId_userId: { conversationId, userId },
+            },
+        });
+        if (!membership) {
+            throw new Error('Not a member of this conversation');
+        }
+        await prisma_1.prisma.conversationMember.update({
+            where: { id: membership.id },
+            data: { unreadCount: 0 },
+        });
+        const convMessages = await prisma_1.prisma.message.findMany({
+            where: { conversationId, senderId: { not: userId } },
+            select: { id: true },
+        });
+        const msgIds = convMessages.map((m) => m.id);
+        if (msgIds.length > 0) {
+            await prisma_1.prisma.messageReceipt.updateMany({
+                where: {
+                    messageId: { in: msgIds },
+                    userId,
+                    status: { not: 'READ' },
+                },
+                data: {
+                    status: 'READ',
+                    readAt: new Date(),
+                },
+            });
+        }
+        const members = await prisma_1.prisma.conversationMember.findMany({
+            where: { conversationId },
+            select: { userId: true },
+        });
+        return {
+            conversationId,
+            readerId: userId,
+            memberIds: members.map((m) => m.userId),
+        };
     }
 }
 exports.ConversationsService = ConversationsService;

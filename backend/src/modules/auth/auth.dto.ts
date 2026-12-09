@@ -2,14 +2,17 @@ import { z } from 'zod';
 
 export const registerSchema = z.object({
   body: z.object({
-    email: z.string().email('Invalid email address'),
-    username: z
-      .string()
-      .min(3, 'Username must be at least 3 characters')
-      .max(24, 'Username cannot exceed 24 characters')
-      .regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain alphanumeric characters and underscores'),
-    password: z.string().min(6, 'Password must be at least 6 characters'),
-    displayName: z.string().min(1, 'Display name is required').max(32).optional(),
+    email: z.string().trim().email('Invalid email address').optional().or(z.literal('')),
+    username: z.preprocess(
+      (val) => (typeof val === 'string' ? val.trim().replace(/^@+/, '').replace(/\s+/g, '_') : val),
+      z
+        .string()
+        .min(2, 'User ID must be at least 2 characters')
+        .max(30, 'User ID cannot exceed 30 characters')
+        .regex(/^[a-zA-Z0-9_.-]+$/, 'User ID can only use letters, numbers, _, ., or -')
+    ),
+    password: z.string().min(4, 'Password must be at least 4 characters'),
+    displayName: z.string().trim().max(32).optional().or(z.literal('')),
   }),
 });
 

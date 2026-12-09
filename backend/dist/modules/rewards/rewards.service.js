@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.rewardService = exports.RewardService = void 0;
 const prisma_1 = require("../../utils/prisma");
 const crypto_1 = __importDefault(require("crypto"));
+const rewardCatalog_1 = require("./rewardCatalog");
 class RewardService {
     // In-memory anti-spam velocity cache: userId -> Array of timestamps
     messageVelocities = new Map();
@@ -378,7 +379,7 @@ class RewardService {
         });
         const userRankIndex = leaderboards.findIndex((l) => l.userId === userId);
         return {
-            balance: balance || { currentBalance: 0, totalEarned: 0, level: 1, xp: 0, currentStreak: 0 },
+            balance: balance || { currentBalance: 0, totalEarned: 0, totalSpent: 0, level: 1, xp: 0, currentStreak: 0 },
             recentTransactions,
             achievements: formattedAchievements,
             challenges: formattedChallenges,
@@ -394,6 +395,100 @@ class RewardService {
             })),
             userRank: userRankIndex !== -1 ? userRankIndex + 1 : 'Top 100',
         };
+    }
+    /**
+     * Ensure the reward store catalog has default items and return items + user's redemptions
+     */
+    async getStoreCatalog(userId) {
+        const existingCount = await prisma_1.prisma.rewardItem.count();
+        if (existingCount === 0) {
+            for (const item of rewardCatalog_1.DEFAULT_REWARD_CATALOG) {
+                await prisma_1.prisma.rewardItem.create({ data: item }).catch(() => { });
+            }
+        }
+        const [items, redemptions, balance] = await Promise.all([
+            prisma_1.prisma.rewardItem.findMany({
+                where: { isActive: true },
+                orderBy: [{ category: 'asc' }, { pointsCost: 'asc' }],
+            }),
+            prisma_1.prisma.rewardRedemption.findMany({
+                where: { userId },
+                include: { item: true },
+                orderBy: { createdAt: 'desc' },
+            }),
+            prisma_1.prisma.userRewardBalance.findUnique({ where: { userId } }),
+        ]);
+        return {
+            items,
+            redemptions,
+            balance: balance || { currentBalance: 0, totalEarned: 0, totalSpent: 0, level: 1, xp: 0, currentStreak: 0 },
+        };
+    }
+    /**
+     * Redeem a reward catalog item atomically using earned LINKORA points
+     */
+    async redeemRewardItem(userId, itemId, shippingNote) {
+        if (!itemId) {
+            throw new Error('Reward item ID is required');
+        }
+        return prisma_1.prisma.$transaction(async (tx) => {
+            const item = await tx.rewardItem.findUnique({ where: { id: itemId } });
+            if (!item || !item.isActive) {
+                throw new Error('This reward item is currently unavailable');
+            }
+            if (item.stock <= 0) {
+                throw new Error('Sorry, this reward is out of stock');
+            }
+            const balance = await tx.userRewardBalance.findUnique({ where: { userId } });
+            if (!balance || balance.currentBalance < item.pointsCost) {
+                const needed = item.pointsCost - (balance?.currentBalance || 0);
+                throw new Error(`Insufficient points. You need ${needed} more PTS to redeem "${item.title}".`);
+            }
+            const newBalance = balance.currentBalance - item.pointsCost;
+            const newTotalSpent = balance.totalSpent + item.pointsCost;
+            const prefix = item.category === 'GIRLS' ? 'GRL' : item.category === 'MENS' ? 'MEN' : 'LNK';
+            const redemptionCode = `LINKORA-${prefix}-${crypto_1.default.randomBytes(3).toString('hex').toUpperCase()}`;
+            await tx.rewardItem.update({
+                where: { id: item.id },
+                data: { stock: { decrement: 1 } },
+            });
+            await tx.userRewardBalance.update({
+                where: { userId },
+                data: {
+                    currentBalance: newBalance,
+                    totalSpent: newTotalSpent,
+                },
+            });
+            await tx.rewardTransaction.create({
+                data: {
+                    userId,
+                    amount: -item.pointsCost,
+                    balanceAfter: newBalance,
+                    type: 'SPEND',
+                    referenceId: item.id,
+                    idempotencyKey: `redeem-${userId}-${item.id}-${crypto_1.default.randomUUID()}`,
+                    description: `Redeemed: ${item.title}`,
+                },
+            });
+            const redemption = await tx.rewardRedemption.create({
+                data: {
+                    userId,
+                    itemId: item.id,
+                    pointsSpent: item.pointsCost,
+                    redemptionCode,
+                    status: 'CONFIRMED',
+                    shippingNote: shippingNote?.trim() || null,
+                },
+                include: { item: true },
+            });
+            return {
+                redemption,
+                currentBalance: newBalance,
+                totalSpent: newTotalSpent,
+                pointsSpent: item.pointsCost,
+                itemTitle: item.title,
+            };
+        });
     }
 }
 exports.RewardService = RewardService;

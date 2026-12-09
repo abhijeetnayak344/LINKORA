@@ -21,6 +21,25 @@ export class RewardsController {
       return sendError(res, err.message, 400);
     }
   }
+
+  async getStoreCatalog(req: AuthenticatedRequest, res: Response) {
+    try {
+      const data = await rewardService.getStoreCatalog(req.user!.userId);
+      return sendSuccess(res, data);
+    } catch (err: any) {
+      return sendError(res, err.message, 400);
+    }
+  }
+
+  async redeemItem(req: AuthenticatedRequest, res: Response) {
+    try {
+      const { itemId, shippingNote } = req.body;
+      const result = await rewardService.redeemRewardItem(req.user!.userId, itemId, shippingNote);
+      return sendSuccess(res, result, `Successfully redeemed ${result.itemTitle}!`, 201);
+    } catch (err: any) {
+      return sendError(res, err.message, 400);
+    }
+  }
 }
 
 export const rewardsController = new RewardsController();

@@ -31,7 +31,7 @@ class MessagesController {
     async sendMessage(req, res) {
         try {
             const ip = req.ip || req.socket.remoteAddress;
-            const { message, rewardResult } = await messages_service_1.messagesService.sendMessage(req.user.userId, req.body, ip);
+            const { message, rewardResult, otherMemberIds } = await messages_service_1.messagesService.sendMessage(req.user.userId, req.body, ip);
             const socketManager = req.app.get('socketManager');
             if (socketManager) {
                 if (message.channelId) {
@@ -39,6 +39,14 @@ class MessagesController {
                 }
                 else if (message.conversationId) {
                     socketManager.emitToConversation(message.conversationId, 'message:new', message);
+                    // Also notify all participants individually so their conversation sidebar updates in real time
+                    for (const memberId of [req.user.userId, ...(otherMemberIds || [])]) {
+                        socketManager.emitToUser(memberId, 'conversation:message', {
+                            conversationId: message.conversationId,
+                            message,
+                            isOwn: memberId === req.user.userId,
+                        });
+                    }
                 }
                 // If user earned reward or leveled up, notify them
                 if (rewardResult.awarded) {
@@ -112,6 +120,20 @@ class MessagesController {
         }
         catch (err) {
             return (0, response_1.sendError)(res, err.message, 400);
+        }
+    }
+    async markConversationRead(req, res) {
+        try {
+            const conversationId = req.params.conversationId;
+            const result = await messages_service_1.messagesService.markConversationAsRead(conversationId, req.user.userId);
+            const socketManager = req.app.get('socketManager');
+            if (socketManager) {
+                socketManager.emitToConversation(conversationId, 'conversation:read', result);
+            }
+            return (0, response_1.sendSuccess)(res, result);
+        }
+        catch (err) {
+            return (0, response_1.sendError)(res, err.message, 403);
         }
     }
 }

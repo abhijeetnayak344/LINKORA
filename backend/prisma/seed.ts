@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { DEFAULT_REWARD_CATALOG } from '../src/modules/rewards/rewardCatalog';
 
 const prisma = new PrismaClient();
 
@@ -547,6 +548,17 @@ async function main() {
       expiresAt: statusExpiry,
     },
   });
+
+  // 8. Seed Redeemable Reward Store Items (Girls & Men's collections)
+  for (const item of DEFAULT_REWARD_CATALOG) {
+    const existingItem = await prisma.rewardItem.findFirst({
+      where: { title: item.title },
+    });
+    if (!existingItem) {
+      await prisma.rewardItem.create({ data: item });
+    }
+  }
+  console.log('✅ Redeemable reward store catalog configured.');
 
   console.log('🎉 Seeding successfully completed!');
 }

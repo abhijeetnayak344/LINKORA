@@ -13,7 +13,7 @@ interface AuthState {
   theme: 'dark' | 'light';
 
   login: (data: { emailOrUsername: string; password: string }) => Promise<void>;
-  register: (data: { email: string; username: string; password: string; displayName?: string }) => Promise<void>;
+  register: (data: { email?: string; username: string; password: string; displayName?: string }) => Promise<void>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
   updateProfile: (data: Partial<User['profile']>) => Promise<void>;

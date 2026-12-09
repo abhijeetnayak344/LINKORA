@@ -34,7 +34,7 @@ export class MessagesController {
   async sendMessage(req: AuthenticatedRequest, res: Response) {
     try {
       const ip = req.ip || req.socket.remoteAddress;
-      const { message, rewardResult } = await messagesService.sendMessage(
+      const { message, rewardResult, otherMemberIds } = await messagesService.sendMessage(
         req.user!.userId,
         req.body,
         ip
@@ -46,6 +46,14 @@ export class MessagesController {
           socketManager.emitToChannel(message.channelId, 'message:new', message);
         } else if (message.conversationId) {
           socketManager.emitToConversation(message.conversationId, 'message:new', message);
+          // Also notify all participants individually so their conversation sidebar updates in real time
+          for (const memberId of [req.user!.userId, ...(otherMemberIds || [])]) {
+            socketManager.emitToUser(memberId, 'conversation:message', {
+              conversationId: message.conversationId,
+              message,
+              isOwn: memberId === req.user!.userId,
+            });
+          }
         }
 
         // If user earned reward or leveled up, notify them
@@ -122,6 +130,22 @@ export class MessagesController {
       return sendSuccess(res, updated);
     } catch (err: any) {
       return sendError(res, err.message, 400);
+    }
+  }
+
+  async markConversationRead(req: AuthenticatedRequest, res: Response) {
+    try {
+      const conversationId = req.params.conversationId as string;
+      const result = await messagesService.markConversationAsRead(conversationId, req.user!.userId);
+
+      const socketManager: SocketManager | undefined = req.app.get('socketManager');
+      if (socketManager) {
+        socketManager.emitToConversation(conversationId, 'conversation:read', result);
+      }
+
+      return sendSuccess(res, result);
+    } catch (err: any) {
+      return sendError(res, err.message, 403);
     }
   }
 }

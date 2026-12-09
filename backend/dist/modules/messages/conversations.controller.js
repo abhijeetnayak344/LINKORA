@@ -17,6 +17,13 @@ class ConversationsController {
         try {
             const { targetUserId } = req.body;
             const conversation = await conversations_service_1.conversationsService.getOrCreateDirectConversation(req.user.userId, targetUserId);
+            const socketManager = req.app.get('socketManager');
+            if (socketManager && targetUserId) {
+                const formattedForTarget = await conversations_service_1.conversationsService.getFormattedConversationForUser(conversation.id, targetUserId);
+                if (formattedForTarget) {
+                    socketManager.emitToUser(targetUserId, 'conversation:new', formattedForTarget);
+                }
+            }
             return (0, response_1.sendSuccess)(res, conversation);
         }
         catch (err) {
@@ -27,7 +34,43 @@ class ConversationsController {
         try {
             const { name, memberIds } = req.body;
             const conversation = await conversations_service_1.conversationsService.createGroupConversation(req.user.userId, name, memberIds);
+            const socketManager = req.app.get('socketManager');
+            if (socketManager && Array.isArray(memberIds)) {
+                for (const memberId of memberIds) {
+                    if (memberId !== req.user.userId) {
+                        const formattedForMember = await conversations_service_1.conversationsService.getFormattedConversationForUser(conversation.id, memberId);
+                        if (formattedForMember) {
+                            socketManager.emitToUser(memberId, 'conversation:new', formattedForMember);
+                        }
+                    }
+                }
+            }
             return (0, response_1.sendSuccess)(res, conversation, 'Group created', 201);
+        }
+        catch (err) {
+            return (0, response_1.sendError)(res, err.message, 400);
+        }
+    }
+    async markAsRead(req, res) {
+        try {
+            const id = req.params.id;
+            const result = await conversations_service_1.conversationsService.markConversationRead(id, req.user.userId);
+            const socketManager = req.app.get('socketManager');
+            if (socketManager) {
+                socketManager.emitToConversation(id, 'conversation:read', {
+                    conversationId: id,
+                    readerId: req.user.userId,
+                });
+                for (const memberId of result.memberIds) {
+                    if (memberId !== req.user.userId) {
+                        socketManager.emitToUser(memberId, 'conversation:read', {
+                            conversationId: id,
+                            readerId: req.user.userId,
+                        });
+                    }
+                }
+            }
+            return (0, response_1.sendSuccess)(res, { conversationId: id }, 'Marked as read');
         }
         catch (err) {
             return (0, response_1.sendError)(res, err.message, 400);

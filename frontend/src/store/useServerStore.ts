@@ -8,7 +8,7 @@ interface ServerState {
   activeServer: Server | null;
   activeChannel: Channel | null;
   isLoading: boolean;
-  activeView: 'channels' | 'dms' | 'status' | 'rewards' | 'couple' | 'friends' | 'admin';
+  activeView: 'channels' | 'dms' | 'status' | 'rewards' | 'redeem' | 'couple' | 'friends' | 'admin';
 
   loadServers: () => Promise<void>;
   selectServer: (serverId: string | null) => Promise<void>;
@@ -24,7 +24,7 @@ export const useServerStore = create<ServerState>((set, get) => ({
   activeServer: null,
   activeChannel: null,
   isLoading: false,
-  activeView: 'channels',
+  activeView: 'dms',
 
   loadServers: async () => {
     set({ isLoading: true });

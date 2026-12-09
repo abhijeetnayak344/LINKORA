@@ -7,4 +7,6 @@ const router = (0, express_1.Router)();
 router.use(auth_middleware_1.authenticate);
 router.get('/dashboard', (req, res) => rewards_controller_1.rewardsController.getDashboard(req, res));
 router.post('/streak/claim', (req, res) => rewards_controller_1.rewardsController.checkInStreak(req, res));
+router.get('/store', (req, res) => rewards_controller_1.rewardsController.getStoreCatalog(req, res));
+router.post('/redeem', (req, res) => rewards_controller_1.rewardsController.redeemItem(req, res));
 exports.default = router;

@@ -5,6 +5,7 @@ import { MemberSidebar } from './MemberSidebar';
 import { ChatArea } from '../chat/ChatArea';
 import { VoiceRoom } from '../voice/VoiceRoom';
 import { RewardDashboard } from '../rewards/RewardDashboard';
+import { RedeemStore } from '../rewards/RedeemStore';
 import { StatusFeed } from '../social/StatusFeed';
 import { CoupleModeView } from '../couple/CoupleModeView';
 import { FriendsView } from '../social/FriendsView';
@@ -15,6 +16,7 @@ import { CreateChannelModal } from '../modals/CreateChannelModal';
 import { ServerDiscoveryModal } from '../modals/ServerDiscoveryModal';
 import { UserProfileModal } from '../modals/UserProfileModal';
 import { SettingsModal } from '../modals/SettingsModal';
+import { NewChatModal } from '../modals/NewChatModal';
 import { RewardCelebrationModal } from '../rewards/RewardCelebrationModal';
 
 import { useServerStore } from '../../store/useServerStore';
@@ -41,6 +43,7 @@ export const AppLayout: React.FC = () => {
   const [showDiscovery, setShowDiscovery] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showNewChat, setShowNewChat] = useState(false);
 
   useEffect(() => {
     loadServers();
@@ -62,12 +65,15 @@ export const AppLayout: React.FC = () => {
         onCreateChannel={() => setShowCreateChannel(true)}
         onOpenSettings={() => setShowSettings(true)}
         onOpenProfile={() => setShowProfile(true)}
+        onNewChat={() => setShowNewChat(true)}
       />
 
       {/* AREA 3: Main Workspace Content */}
       <main className="flex-1 flex flex-col min-w-0 relative">
         {activeView === 'rewards' ? (
           <RewardDashboard />
+        ) : activeView === 'redeem' ? (
+          <RedeemStore />
         ) : activeView === 'status' ? (
           <StatusFeed />
         ) : activeView === 'couple' ? (
@@ -79,7 +85,10 @@ export const AppLayout: React.FC = () => {
         ) : activeChannel?.type === 'VOICE' ? (
           <VoiceRoom />
         ) : (
-          <ChatArea onToggleMembers={() => setShowMembers(!showMembers)} />
+          <ChatArea
+            onToggleMembers={() => setShowMembers(!showMembers)}
+            onNewChat={() => setShowNewChat(true)}
+          />
         )}
 
         {/* Floating Voice Bar when user is in a voice call while navigating other views */}
@@ -140,6 +149,10 @@ export const AppLayout: React.FC = () => {
       <SettingsModal
         isOpen={showSettings}
         onClose={() => setShowSettings(false)}
+      />
+      <NewChatModal
+        isOpen={showNewChat}
+        onClose={() => setShowNewChat(false)}
       />
       <RewardCelebrationModal />
     </div>

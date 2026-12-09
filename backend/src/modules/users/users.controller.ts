@@ -33,6 +33,16 @@ export class UsersController {
       return sendError(res, err.message, 400);
     }
   }
+
+  async getDirectory(req: AuthenticatedRequest, res: Response) {
+    try {
+      const q = (req.query.q as string) || '';
+      const users = await usersService.getDirectory(req.user!.userId, q);
+      return sendSuccess(res, users);
+    } catch (err: any) {
+      return sendError(res, err.message, 400);
+    }
+  }
 }
 
 export const usersController = new UsersController();

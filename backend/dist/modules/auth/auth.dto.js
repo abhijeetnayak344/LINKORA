@@ -4,14 +4,14 @@ exports.verifyEmailSchema = exports.resetPasswordSchema = exports.forgotPassword
 const zod_1 = require("zod");
 exports.registerSchema = zod_1.z.object({
     body: zod_1.z.object({
-        email: zod_1.z.string().email('Invalid email address'),
-        username: zod_1.z
+        email: zod_1.z.string().trim().email('Invalid email address').optional().or(zod_1.z.literal('')),
+        username: zod_1.z.preprocess((val) => (typeof val === 'string' ? val.trim().replace(/^@+/, '').replace(/\s+/g, '_') : val), zod_1.z
             .string()
-            .min(3, 'Username must be at least 3 characters')
-            .max(24, 'Username cannot exceed 24 characters')
-            .regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain alphanumeric characters and underscores'),
-        password: zod_1.z.string().min(6, 'Password must be at least 6 characters'),
-        displayName: zod_1.z.string().min(1, 'Display name is required').max(32).optional(),
+            .min(2, 'User ID must be at least 2 characters')
+            .max(30, 'User ID cannot exceed 30 characters')
+            .regex(/^[a-zA-Z0-9_.-]+$/, 'User ID can only use letters, numbers, _, ., or -')),
+        password: zod_1.z.string().min(4, 'Password must be at least 4 characters'),
+        displayName: zod_1.z.string().trim().max(32).optional().or(zod_1.z.literal('')),
     }),
 });
 exports.loginSchema = zod_1.z.object({

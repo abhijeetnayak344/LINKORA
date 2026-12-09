@@ -10,11 +10,15 @@ const prisma_1 = require("../../utils/prisma");
 const jwt_1 = require("../../utils/jwt");
 class AuthService {
     async register(data) {
-        const existingEmail = await prisma_1.prisma.user.findUnique({ where: { email: data.email.toLowerCase() } });
+        const cleanUsername = data.username.trim().toLowerCase();
+        const resolvedEmail = (data.email && data.email.trim())
+            ? data.email.trim().toLowerCase()
+            : `${cleanUsername}@linkora.user`;
+        const existingEmail = await prisma_1.prisma.user.findUnique({ where: { email: resolvedEmail } });
         if (existingEmail) {
             throw new Error('An account with this email already exists.');
         }
-        const existingUsername = await prisma_1.prisma.user.findUnique({ where: { username: data.username.toLowerCase() } });
+        const existingUsername = await prisma_1.prisma.user.findUnique({ where: { username: cleanUsername } });
         if (existingUsername) {
             throw new Error('This username is already taken. Please choose another.');
         }
@@ -25,15 +29,15 @@ class AuthService {
         const user = await prisma_1.prisma.$transaction(async (tx) => {
             const newUser = await tx.user.create({
                 data: {
-                    email: data.email.toLowerCase(),
-                    username: data.username.toLowerCase(),
+                    email: resolvedEmail,
+                    username: cleanUsername,
                     passwordHash,
                     isVerified: false,
                     verificationToken,
                     profile: {
                         create: {
                             displayName: data.displayName || data.username,
-                            avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${data.username}`,
+                            avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${cleanUsername}`,
                             bio: 'Welcome to my LINKORA profile!',
                             customStatus: 'Exploring Linkora',
                             presence: 'ONLINE',
@@ -67,6 +71,31 @@ class AuthService {
                     description: 'Welcome to LINKORA registration bonus',
                 },
             });
+            // Automatically enroll user in the default public community server if available
+            try {
+                const defaultServer = await tx.server.findFirst({
+                    where: {
+                        OR: [
+                            { name: { contains: 'Global Community' } },
+                            { isPublic: true },
+                        ],
+                    },
+                    orderBy: { createdAt: 'asc' },
+                });
+                if (defaultServer) {
+                    await tx.serverMember.create({
+                        data: {
+                            serverId: defaultServer.id,
+                            userId: newUser.id,
+                            role: 'MEMBER',
+                        },
+                    });
+                }
+            }
+            catch (serverErr) {
+                // Non-critical if no server exists yet
+                console.warn('Could not auto-join default server:', serverErr);
+            }
             return newUser;
         });
         const accessToken = (0, jwt_1.signAccessToken)({

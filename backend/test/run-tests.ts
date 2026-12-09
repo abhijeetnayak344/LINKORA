@@ -5,6 +5,8 @@ import { channelsService } from '../src/modules/channels/channels.service';
 import { messagesService } from '../src/modules/messages/messages.service';
 import { couplesService } from '../src/modules/couples/couples.service';
 import { adminService } from '../src/modules/admin/admin.service';
+import { usersService } from '../src/modules/users/users.service';
+import { conversationsService } from '../src/modules/messages/conversations.service';
 import { prisma } from '../src/utils/prisma';
 
 let passedCount = 0;
@@ -162,6 +164,49 @@ async function runAllTests() {
     assert(analytics.totalUsers >= 4, 'Analytics reports total users in platform');
     assert(analytics.totalMessages >= 2, 'Analytics tracks messages sent');
     assert(analytics.totalPointsAwarded > 0, 'Analytics aggregates points ledger volume');
+
+    // TEST GROUP 7: Redeem Store, ID-Only Registration, Directory & Read Receipts
+    console.log('\n--- TEST GROUP 7: Redeem Store, Directory & Read Receipts ---');
+    const idOnlyUser = await authService.register({
+      username: `idonly_${Date.now()}`,
+      password: 'Password123!',
+    });
+    assert(Boolean(idOnlyUser.user.id), 'ID-only registration without email works');
+
+    const directory = await usersService.getDirectory(idOnlyUser.user.id);
+    assert(directory.some((u) => u.id === regResult.user.id), 'User directory lists other registered users for instant chat');
+
+    const storeCatalog = await rewardService.getStoreCatalog(idOnlyUser.user.id);
+    const girlsItems = storeCatalog.items.filter((i) => i.category === 'GIRLS');
+    const mensItems = storeCatalog.items.filter((i) => i.category === 'MENS');
+    assert(girlsItems.length >= 8, 'Store catalog includes rich Girls collection');
+    assert(mensItems.length >= 3, 'Store catalog includes curated Mens collection');
+
+    // Starter item costs 45 pts, idOnlyUser has 50 pts welcome bonus
+    const starterItem = storeCatalog.items.find((i) => i.pointsCost <= 50);
+    assert(Boolean(starterItem), 'Affordable starter reward exists for newly registered user');
+    const redeemRes = await rewardService.redeemRewardItem(idOnlyUser.user.id, starterItem!.id, 'Gift wrap please');
+    assert(redeemRes.currentBalance === 50 - starterItem!.pointsCost, 'Redeem deducts points accurately');
+    assert(redeemRes.redemption.redemptionCode.startsWith('LINKORA-'), 'Redemption generates unique voucher code');
+
+    // Verify insufficient points check blocks expensive item
+    const expensiveItem = storeCatalog.items.find((i) => i.pointsCost > 100);
+    let insufficientBlocked = false;
+    try {
+      await rewardService.redeemRewardItem(idOnlyUser.user.id, expensiveItem!.id);
+    } catch (err: any) {
+      if (err.message.includes('Insufficient points')) insufficientBlocked = true;
+    }
+    assert(insufficientBlocked, 'Redeem blocks purchase when user lacks enough points');
+
+    // Direct conversation & read receipts
+    const dmConv = await conversationsService.getOrCreateDirectConversation(idOnlyUser.user.id, regResult.user.id);
+    const dmMsg = await messagesService.sendMessage(idOnlyUser.user.id, {
+      conversationId: dmConv.id,
+      content: 'Hey! Testing WhatsApp-style read receipts in LINKORA.',
+    });
+    const readRes = await messagesService.markConversationAsRead(dmConv.id, regResult.user.id);
+    assert(readRes.messageIds.includes(dmMsg.message.id), 'Conversation read receipt marks incoming message as READ');
 
     console.log(`\n========================================`);
     console.log(`📊 Test Results: ${passedCount} PASSED, ${failedCount} FAILED`);

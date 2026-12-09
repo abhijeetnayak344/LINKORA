@@ -4,13 +4,18 @@ import { prisma } from '../../utils/prisma';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../../utils/jwt';
 
 export class AuthService {
-  async register(data: { email: string; username: string; password: string; displayName?: string }) {
-    const existingEmail = await prisma.user.findUnique({ where: { email: data.email.toLowerCase() } });
+  async register(data: { email?: string; username: string; password: string; displayName?: string }) {
+    const cleanUsername = data.username.trim().toLowerCase();
+    const resolvedEmail = (data.email && data.email.trim())
+      ? data.email.trim().toLowerCase()
+      : `${cleanUsername}@linkora.user`;
+
+    const existingEmail = await prisma.user.findUnique({ where: { email: resolvedEmail } });
     if (existingEmail) {
       throw new Error('An account with this email already exists.');
     }
 
-    const existingUsername = await prisma.user.findUnique({ where: { username: data.username.toLowerCase() } });
+    const existingUsername = await prisma.user.findUnique({ where: { username: cleanUsername } });
     if (existingUsername) {
       throw new Error('This username is already taken. Please choose another.');
     }
@@ -23,15 +28,15 @@ export class AuthService {
     const user = await prisma.$transaction(async (tx) => {
       const newUser = await tx.user.create({
         data: {
-          email: data.email.toLowerCase(),
-          username: data.username.toLowerCase(),
+          email: resolvedEmail,
+          username: cleanUsername,
           passwordHash,
           isVerified: false,
           verificationToken,
           profile: {
             create: {
               displayName: data.displayName || data.username,
-              avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${data.username}`,
+              avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${cleanUsername}`,
               bio: 'Welcome to my LINKORA profile!',
               customStatus: 'Exploring Linkora',
               presence: 'ONLINE',

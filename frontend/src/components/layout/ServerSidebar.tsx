@@ -1,7 +1,8 @@
 import React from 'react';
 import { useServerStore } from '../../store/useServerStore';
+import { useChatStore } from '../../store/useChatStore';
 import { useAuthStore } from '../../store/useAuthStore';
-import { MessageSquare, Plus, Compass, Sparkles, Heart, Users, Shield, CircleDot } from 'lucide-react';
+import { Plus, Compass, Sparkles, Heart, Users, Shield, CircleDot, MessageCircle, Gift } from 'lucide-react';
 
 interface Props {
   onCreateServer: () => void;
@@ -10,11 +11,14 @@ interface Props {
 
 export const ServerSidebar: React.FC<Props> = ({ onCreateServer, onDiscover }) => {
   const { servers, activeServer, selectServer, activeView, setActiveView } = useServerStore();
+  const { conversations } = useChatStore();
   const { user } = useAuthStore();
+
+  const totalUnread = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
 
   return (
     <aside className="w-[72px] bg-[#07090E] border-r border-white/5 flex flex-col items-center py-3 select-none flex-shrink-0 z-30">
-      {/* LINKORA Home / DMs Button */}
+      {/* LINKORA WhatsApp-Style Chats (Home) */}
       <div className="relative group mb-2">
         <button
           onClick={() => {
@@ -26,34 +30,17 @@ export const ServerSidebar: React.FC<Props> = ({ onCreateServer, onDiscover }) =
               ? 'bg-gradient-to-tr from-purple-600 to-indigo-600 text-white rounded-xl shadow-lg shadow-purple-500/30'
               : 'bg-[#151C30] text-gray-300 hover:bg-purple-600 hover:text-white hover:rounded-xl'
           }`}
-          title="Direct Messages"
+          title="Chats (WhatsApp Mode)"
         >
-          <img src="/linkora-logo.svg" alt="Linkora" className="w-8 h-8 rounded-lg" />
+          <MessageCircle className="w-5 h-5" />
+          {totalUnread > 0 && (
+            <span className="absolute -top-1 -right-1 bg-emerald-500 text-black font-extrabold text-[10px] px-1.5 py-0.2 rounded-full shadow-md">
+              {totalUnread > 99 ? '99+' : totalUnread}
+            </span>
+          )}
         </button>
-        {/* Active Pill Indicator */}
         {activeView === 'dms' && !activeServer && (
           <div className="absolute left-[-12px] top-1/2 -translate-y-1/2 w-1.5 h-10 bg-purple-500 rounded-r-full" />
-        )}
-      </div>
-
-      {/* Friends List Button */}
-      <div className="relative group mb-2">
-        <button
-          onClick={() => {
-            selectServer(null);
-            setActiveView('friends');
-          }}
-          className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 ${
-            activeView === 'friends'
-              ? 'bg-purple-600 text-white rounded-xl shadow-lg shadow-purple-500/30'
-              : 'bg-[#151C30] text-gray-400 hover:bg-purple-600/80 hover:text-white hover:rounded-xl'
-          }`}
-          title="Friends & Social"
-        >
-          <Users className="w-5 h-5" />
-        </button>
-        {activeView === 'friends' && (
-          <div className="absolute left-[-12px] top-1/2 -translate-y-1/2 w-1.5 h-8 bg-purple-500 rounded-r-full" />
         )}
       </div>
 
@@ -78,6 +65,48 @@ export const ServerSidebar: React.FC<Props> = ({ onCreateServer, onDiscover }) =
         )}
       </div>
 
+      {/* Contacts / Friends List Button */}
+      <div className="relative group mb-2">
+        <button
+          onClick={() => {
+            selectServer(null);
+            setActiveView('friends');
+          }}
+          className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 ${
+            activeView === 'friends'
+              ? 'bg-purple-600 text-white rounded-xl shadow-lg shadow-purple-500/30'
+              : 'bg-[#151C30] text-gray-400 hover:bg-purple-600/80 hover:text-white hover:rounded-xl'
+          }`}
+          title="Contacts & Friends"
+        >
+          <Users className="w-5 h-5" />
+        </button>
+        {activeView === 'friends' && (
+          <div className="absolute left-[-12px] top-1/2 -translate-y-1/2 w-1.5 h-8 bg-purple-500 rounded-r-full" />
+        )}
+      </div>
+
+      {/* Redeem Rewards Store Button */}
+      <div className="relative group mb-2">
+        <button
+          onClick={() => {
+            selectServer(null);
+            setActiveView('redeem');
+          }}
+          className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 relative ${
+            activeView === 'redeem'
+              ? 'bg-gradient-to-tr from-pink-500 via-fuchsia-600 to-purple-600 text-white rounded-xl shadow-lg shadow-pink-500/30'
+              : 'bg-[#151C30] text-fuchsia-400 hover:bg-fuchsia-600 hover:text-white hover:rounded-xl'
+          }`}
+          title="Redeem Rewards Shop"
+        >
+          <Gift className="w-5 h-5" />
+        </button>
+        {activeView === 'redeem' && (
+          <div className="absolute left-[-12px] top-1/2 -translate-y-1/2 w-1.5 h-8 bg-pink-500 rounded-r-full" />
+        )}
+      </div>
+
       {/* Rewards Ecosystem Dashboard Button */}
       <div className="relative group mb-2">
         <button
@@ -90,7 +119,7 @@ export const ServerSidebar: React.FC<Props> = ({ onCreateServer, onDiscover }) =
               ? 'bg-gradient-to-tr from-amber-500 to-purple-600 text-white rounded-xl shadow-lg shadow-amber-500/30'
               : 'bg-[#151C30] text-amber-400 hover:bg-amber-500 hover:text-white hover:rounded-xl'
           }`}
-          title="LINKORA Reward Engine"
+          title="Earn Points & Quests"
         >
           <Sparkles className="w-5 h-5" />
           {user?.rewardBalance && user.rewardBalance.currentBalance > 0 && (
@@ -173,7 +202,6 @@ export const ServerSidebar: React.FC<Props> = ({ onCreateServer, onDiscover }) =
                 )}
               </button>
 
-              {/* Active Indicator */}
               {isActive && (
                 <div className="absolute left-[-12px] top-1/2 -translate-y-1/2 w-1.5 h-10 bg-purple-500 rounded-r-full" />
               )}
@@ -185,7 +213,7 @@ export const ServerSidebar: React.FC<Props> = ({ onCreateServer, onDiscover }) =
         <button
           onClick={onCreateServer}
           className="w-12 h-12 rounded-2xl bg-[#151C30] text-purple-400 hover:bg-emerald-600 hover:text-white hover:rounded-xl transition-all duration-200 flex items-center justify-center"
-          title="Create a Server"
+          title="Create a Community Server"
         >
           <Plus className="w-6 h-6" />
         </button>

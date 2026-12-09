@@ -6,6 +6,7 @@ const router = Router();
 
 router.use(authenticate);
 
+router.get('/directory', (req, res) => usersController.getDirectory(req, res));
 router.get('/search', (req, res) => usersController.searchUsers(req, res));
 router.get('/:id', (req, res) => usersController.getProfile(req, res));
 router.patch('/profile', (req, res) => usersController.updateProfile(req, res));

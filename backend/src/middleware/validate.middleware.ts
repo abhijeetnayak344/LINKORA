@@ -21,7 +21,8 @@ export const validate = (schema: ZodSchema) => {
           field: e.path.join('.').replace(/^body\./, ''),
           message: e.message,
         }));
-        sendError(res, issues, 422, 'Validation failed');
+        const summary = issues.map((i) => i.message).join(' • ') || 'Validation failed';
+        sendError(res, summary, 422, summary);
         return;
       }
       sendError(res, 'Invalid request data', 400);

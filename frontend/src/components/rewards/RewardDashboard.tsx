@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { useRewardStore } from '../../store/useRewardStore';
 import { useAuthStore } from '../../store/useAuthStore';
-import { Sparkles, Flame, Trophy, Award, TrendingUp, CheckCircle, Clock, ShieldCheck } from 'lucide-react';
+import { useServerStore } from '../../store/useServerStore';
+import { Sparkles, Flame, Trophy, Award, TrendingUp, Clock, ShieldCheck, Gift } from 'lucide-react';
 
 export const RewardDashboard: React.FC = () => {
   const {
@@ -50,21 +51,35 @@ export const RewardDashboard: React.FC = () => {
             </p>
           </div>
 
-          {/* Daily Streak Card */}
-          <div className="bg-[#151C30]/80 backdrop-blur-md border border-amber-500/30 rounded-2xl p-5 flex flex-col items-center min-w-[200px] shadow-xl">
-            <div className="flex items-center space-x-2 text-amber-400 font-extrabold text-sm mb-1">
-              <Flame className="w-5 h-5 fill-amber-500" />
-              <span>{balance?.currentStreak || 1}-Day Streak</span>
-            </div>
-            <div className="text-[11px] text-gray-400 text-center mb-3">
-              Check in daily to scale your multiplier!
-            </div>
+          <div className="flex flex-col sm:flex-row items-stretch gap-3">
+            {/* Redeem Store Quick CTA */}
             <button
-              onClick={() => claimDailyStreak()}
-              className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-black font-extrabold text-xs py-2 px-4 rounded-xl shadow-lg transition transform hover:scale-105"
+              onClick={() => useServerStore.getState().setActiveView('redeem')}
+              className="bg-gradient-to-br from-pink-600/30 to-purple-600/30 hover:from-pink-600/45 hover:to-purple-600/45 border border-pink-500/40 rounded-2xl p-5 flex flex-col items-center justify-center min-w-[190px] shadow-xl transition transform hover:scale-[1.02]"
             >
-              Claim Today's Bonus
+              <Gift className="w-7 h-7 text-pink-300 mb-1.5" />
+              <div className="text-sm font-black text-white">Redeem Store</div>
+              <div className="text-[11px] text-pink-200/80 text-center mt-0.5">
+                Girls&apos; &amp; Men&apos;s Rewards →
+              </div>
             </button>
+
+            {/* Daily Streak Card */}
+            <div className="bg-[#151C30]/80 backdrop-blur-md border border-amber-500/30 rounded-2xl p-5 flex flex-col items-center min-w-[200px] shadow-xl">
+              <div className="flex items-center space-x-2 text-amber-400 font-extrabold text-sm mb-1">
+                <Flame className="w-5 h-5 fill-amber-500" />
+                <span>{balance?.currentStreak || 1}-Day Streak</span>
+              </div>
+              <div className="text-[11px] text-gray-400 text-center mb-3">
+                Check in daily to scale your multiplier!
+              </div>
+              <button
+                onClick={() => claimDailyStreak()}
+                className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-black font-extrabold text-xs py-2 px-4 rounded-xl shadow-lg transition transform hover:scale-105"
+              >
+                Claim Today&apos;s Bonus
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -298,7 +313,11 @@ export const RewardDashboard: React.FC = () => {
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="font-extrabold text-emerald-400">+{tx.amount} PTS</span>
+                  {tx.amount < 0 ? (
+                    <span className="font-extrabold text-rose-400">{tx.amount} PTS</span>
+                  ) : (
+                    <span className="font-extrabold text-emerald-400">+{tx.amount} PTS</span>
+                  )}
                   <div className="text-[10px] text-gray-400">Bal: {tx.balanceAfter}</div>
                 </div>
               </div>

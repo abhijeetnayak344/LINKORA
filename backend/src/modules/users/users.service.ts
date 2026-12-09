@@ -64,6 +64,34 @@ export class UsersService {
 
     return users.map(({ passwordHash: _, ...u }) => u);
   }
+
+  async getDirectory(currentUserId: string, query?: string) {
+    const q = query?.trim() || '';
+    const users = await prisma.user.findMany({
+      where: {
+        AND: [
+          { id: { not: currentUserId } },
+          { isSuspended: false },
+          q
+            ? {
+                OR: [
+                  { username: { contains: q.toLowerCase() } },
+                  { profile: { displayName: { contains: q } } },
+                ],
+              }
+            : {},
+        ],
+      },
+      take: 50,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        profile: true,
+        rewardBalance: true,
+      },
+    });
+
+    return users.map(({ passwordHash: _, ...u }) => u);
+  }
 }
 
 export const usersService = new UsersService();

@@ -23,7 +23,8 @@ const validate = (schema) => {
                     field: e.path.join('.').replace(/^body\./, ''),
                     message: e.message,
                 }));
-                (0, response_1.sendError)(res, issues, 422, 'Validation failed');
+                const summary = issues.map((i) => i.message).join(' • ') || 'Validation failed';
+                (0, response_1.sendError)(res, summary, 422, summary);
                 return;
             }
             (0, response_1.sendError)(res, 'Invalid request data', 400);

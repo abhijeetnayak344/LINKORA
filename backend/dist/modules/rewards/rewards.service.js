@@ -17,10 +17,24 @@ class RewardService {
      */
     async processEngagement(input) {
         const { userId, activityType, content, referenceId, ipAddress } = input;
-        // 1. Fetch active reward rule
-        const rule = await prisma_1.prisma.rewardRule.findUnique({
+        // 1. Fetch active reward rule (auto-seed defaults on empty fresh database)
+        let rule = await prisma_1.prisma.rewardRule.findUnique({
             where: { activityType },
         });
+        if (!rule && (await prisma_1.prisma.rewardRule.count()) === 0) {
+            const defaults = [
+                { activityType: 'MESSAGE', name: 'Active Messaging', description: 'Earn points for contributing genuine conversation messages', pointsAmount: 2, dailyCap: 50, cooldownSeconds: 15 },
+                { activityType: 'REACTION', name: 'Community Reactions', description: 'React to messages and statuses with emojis', pointsAmount: 1, dailyCap: 20, cooldownSeconds: 5 },
+                { activityType: 'STREAK', name: 'Daily Engagement Streak', description: 'Log in and interact daily to keep your multiplier alive', pointsAmount: 25, dailyCap: 25, cooldownSeconds: 86400 },
+                { activityType: 'CHALLENGE', name: 'Challenge Completion', description: 'Complete daily and weekly platform quests', pointsAmount: 50, dailyCap: 250, cooldownSeconds: 0 },
+                { activityType: 'COMMUNITY', name: 'Community Pioneer', description: 'Create popular channels, invite friends, or host voice rooms', pointsAmount: 30, dailyCap: 120, cooldownSeconds: 60 },
+                { activityType: 'COUPLE', name: 'Couple Synergy Bonus', description: 'Earn together with your linked partner on daily milestones', pointsAmount: 35, dailyCap: 150, cooldownSeconds: 30 },
+            ];
+            for (const r of defaults) {
+                await prisma_1.prisma.rewardRule.upsert({ where: { activityType: r.activityType }, update: {}, create: r }).catch(() => { });
+            }
+            rule = await prisma_1.prisma.rewardRule.findUnique({ where: { activityType } });
+        }
         if (!rule || !rule.isActive) {
             return { awarded: false, points: 0, reason: 'Activity reward rule inactive or unavailable' };
         }

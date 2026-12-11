@@ -6,7 +6,10 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 export const config = {
   port: parseInt(process.env.PORT || '5000', 10),
   nodeEnv: process.env.NODE_ENV || 'development',
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:3000',
+  clientUrl:
+    process.env.CLIENT_URL ||
+    process.env.FRONTEND_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000'),
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET || 'linkora_access_jwt_secret_key_super_secure_2026_xyz',
     refreshSecret: process.env.JWT_REFRESH_SECRET || 'linkora_refresh_jwt_secret_key_super_secure_2026_abc',

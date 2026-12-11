@@ -17,13 +17,10 @@ class SocketService {
       return null as any;
     }
 
-    // Determine target socket URL
+    // Determine target socket URL (prefer explicit override, otherwise same-origin '/' for Vercel rewrites & Vite proxy)
     let socketUrl = (import.meta.env.VITE_SOCKET_URL as string);
     if (!socketUrl) {
-      if (typeof window !== 'undefined' && (window.location.port === '3000' || window.location.hostname === 'localhost')) {
-        // Direct connection to local backend to bypass dev proxy websocket drops
-        socketUrl = 'http://localhost:5000';
-      } else if (import.meta.env.VITE_API_URL) {
+      if (import.meta.env.VITE_API_URL) {
         socketUrl = (import.meta.env.VITE_API_URL as string).replace(/\/api\/?$/, '');
       } else {
         socketUrl = '/';

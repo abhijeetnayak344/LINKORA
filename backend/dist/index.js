@@ -11,6 +11,7 @@ const helmet_1 = __importDefault(require("helmet"));
 const cookie_parser_1 = __importDefault(require("cookie-parser"));
 const express_rate_limit_1 = __importDefault(require("express-rate-limit"));
 const path_1 = __importDefault(require("path"));
+const fs_1 = __importDefault(require("fs"));
 const config_1 = require("./config");
 const socket_manager_1 = require("./sockets/socket.manager");
 const error_middleware_1 = require("./middleware/error.middleware");
@@ -48,7 +49,18 @@ app.use((0, helmet_1.default)({
     },
 }));
 app.use((0, cors_1.default)({
-    origin: config_1.config.clientUrl,
+    origin: (origin, callback) => {
+        if (!origin ||
+            origin === config_1.config.clientUrl ||
+            origin.endsWith('.vercel.app') ||
+            origin === 'http://localhost:3000' ||
+            origin === 'http://localhost:5000') {
+            callback(null, true);
+        }
+        else {
+            callback(null, false);
+        }
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
@@ -67,9 +79,13 @@ const limiter = (0, express_rate_limit_1.default)({
 app.use('/api', limiter);
 // Serve static uploads
 app.use('/uploads', express_1.default.static(path_1.default.resolve(__dirname, '../uploads')));
-// Serve frontend production build if available
+// Serve frontend production build if available (for local monolith mode)
 const frontendDist = path_1.default.resolve(__dirname, '../../frontend/dist');
-app.use(express_1.default.static(frontendDist));
+const frontendIndex = path_1.default.resolve(frontendDist, 'index.html');
+const hasFrontendBundle = fs_1.default.existsSync(frontendIndex);
+if (hasFrontendBundle) {
+    app.use(express_1.default.static(frontendDist));
+}
 // Health check
 app.get('/api/health', (_req, res) => {
     res.json({
@@ -94,20 +110,24 @@ app.use('/api/notifications', notifications_routes_1.default);
 app.use('/api/calls', calls_routes_1.default);
 app.use('/api/admin', admin_routes_1.default);
 app.use('/api/upload', upload_routes_1.default);
-// Fallback to frontend index.html for SPA client-side routes
+// Fallback to frontend index.html for SPA client-side routes in monolith mode
 app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api') || req.path.startsWith('/socket.io') || req.path.startsWith('/uploads')) {
         return next();
     }
-    res.sendFile(path_1.default.resolve(frontendDist, 'index.html'));
+    if (hasFrontendBundle) {
+        return res.sendFile(frontendIndex);
+    }
+    return res.status(404).json({ success: false, message: 'Route not found' });
 });
 // Error Handler
 app.use(error_middleware_1.errorHandler);
-// Start Server
-if (process.env.NODE_ENV !== 'test') {
+// Start Server locally (Vercel serverless invokes exported Express app directly)
+if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
     server.listen(config_1.config.port, () => {
         console.log(`🚀 LINKORA API Server running on port ${config_1.config.port}`);
         console.log(`📡 WebSocket Gateway ready at ws://localhost:${config_1.config.port}`);
         console.log(`🌐 Allowed Client URL: ${config_1.config.clientUrl}`);
     });
 }
+exports.default = app;

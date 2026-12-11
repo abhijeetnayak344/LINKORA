@@ -15,6 +15,7 @@ const router = Router();
 
 router.post('/register', validate(registerSchema), (req, res) => authController.register(req, res));
 router.post('/login', validate(loginSchema), (req, res) => authController.login(req, res));
+router.get('/invite/:code', (req, res) => authController.getInvitePreview(req, res));
 router.post('/refresh', validate(refreshSchema), (req, res) => authController.refresh(req, res));
 router.post('/logout', (req, res) => authController.logout(req, res));
 router.get('/me', authenticate, (req, res) => authController.getMe(req, res));

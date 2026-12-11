@@ -8,6 +8,7 @@ router.use(auth_middleware_1.authenticate);
 router.get('/', (req, res) => friends_controller_1.friendsController.getFriends(req, res));
 router.post('/request', (req, res) => friends_controller_1.friendsController.sendFriendRequest(req, res));
 router.post('/respond', (req, res) => friends_controller_1.friendsController.respondFriendRequest(req, res));
+router.post('/accept-invite', (req, res) => friends_controller_1.friendsController.acceptInvite(req, res));
 router.post('/block', (req, res) => friends_controller_1.friendsController.blockUser(req, res));
 router.delete('/:id', (req, res) => friends_controller_1.friendsController.removeFriend(req, res));
 exports.default = router;

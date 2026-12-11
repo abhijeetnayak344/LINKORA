@@ -39,6 +39,13 @@ app.set('socketManager', socketManager);
 // Security & Parsing Middleware
 app.use((0, helmet_1.default)({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: {
+        directives: {
+            ...helmet_1.default.contentSecurityPolicy.getDefaultDirectives(),
+            'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+            'media-src': ["'self'", 'data:', 'blob:', 'https:'],
+        },
+    },
 }));
 app.use((0, cors_1.default)({
     origin: config_1.config.clientUrl,

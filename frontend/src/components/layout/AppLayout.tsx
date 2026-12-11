@@ -22,7 +22,9 @@ import { RewardCelebrationModal } from '../rewards/RewardCelebrationModal';
 import { useServerStore } from '../../store/useServerStore';
 import { useChatStore } from '../../store/useChatStore';
 import { useCallStore } from '../../store/useCallStore';
-import { socketService } from '../../services/socket';
+import { useAuthStore } from '../../store/useAuthStore';
+import { useFriendStore } from '../../store/useFriendStore';
+import { api } from '../../services/api';
 import { Radio, Mic, MicOff, PhoneOff } from 'lucide-react';
 
 export const AppLayout: React.FC = () => {
@@ -50,6 +52,29 @@ export const AppLayout: React.FC = () => {
     loadConversations();
     setupSocketListeners();
     setupCallSocketListeners();
+
+    const urlInvite = new URLSearchParams(window.location.search).get('invite');
+    const storedInvite = localStorage.getItem('linkora_pending_invite');
+    const pendingInvite = urlInvite || storedInvite;
+    if (pendingInvite) {
+      localStorage.removeItem('linkora_pending_invite');
+      if (urlInvite) {
+        const cleanUrl = window.location.pathname;
+        window.history.replaceState({}, '', cleanUrl);
+      }
+      api
+        .post('/friends/accept-invite', { inviteCode: pendingInvite })
+        .then(async (res: any) => {
+          await useFriendStore.getState().loadFriends();
+          await loadConversations();
+          if (res.data?.conversation) {
+            useServerStore.getState().selectServer(null);
+            useServerStore.getState().setActiveView('dms');
+            await useChatStore.getState().selectConversation(res.data.conversation);
+          }
+        })
+        .catch(() => {});
+    }
   }, []);
 
   return (

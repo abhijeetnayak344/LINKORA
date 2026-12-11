@@ -2,6 +2,7 @@ export interface User {
   id: string;
   email: string;
   username: string;
+  inviteCode?: string;
   isAdmin: boolean;
   isSuspended: boolean;
   profile?: UserProfile;

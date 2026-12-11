@@ -1,10 +1,34 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/useAuthStore';
-import { Sparkles, ArrowRight, Heart, MessageCircle, Gift, Eye, EyeOff, KeyRound, UserPlus } from 'lucide-react';
+import { api } from '../services/api';
+import { Avatar } from '../components/common/Avatar';
+import { ArrowRight, Heart, MessageCircle, Gift, Eye, EyeOff, KeyRound, UserPlus, Link2 } from 'lucide-react';
 
 export const AuthPage: React.FC = () => {
   const { login, register, error: authError } = useAuthStore();
-  const [isRegister, setIsRegister] = useState(false);
+  const [inviteCode, setInviteCode] = useState<string>(() => {
+    const param = new URLSearchParams(window.location.search).get('invite') || '';
+    if (param) localStorage.setItem('linkora_pending_invite', param);
+    return param || localStorage.getItem('linkora_pending_invite') || '';
+  });
+  const [inviterPreview, setInviterPreview] = useState<{
+    username: string;
+    displayName: string;
+    avatarUrl?: string;
+  } | null>(null);
+  const [isRegister, setIsRegister] = useState<boolean>(() =>
+    Boolean(new URLSearchParams(window.location.search).get('invite'))
+  );
+
+  useEffect(() => {
+    if (!inviteCode) return;
+    api
+      .get(`/auth/invite/${encodeURIComponent(inviteCode)}`)
+      .then((res: any) => setInviterPreview(res.data))
+      .catch(() => {
+        setInviterPreview(null);
+      });
+  }, [inviteCode]);
 
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [email, setEmail] = useState('');
@@ -35,11 +59,13 @@ export const AuthPage: React.FC = () => {
           username: cleanUser,
           password,
           displayName: displayName.trim() || cleanUser,
+          inviteCode: inviteCode || undefined,
         });
       } else {
         await login({
           emailOrUsername: loginIdentifier.trim(),
           password,
+          inviteCode: inviteCode || undefined,
         });
       }
     } catch (err: any) {
@@ -133,6 +159,22 @@ export const AuthPage: React.FC = () => {
               : 'Log in with a pre-provided ID or your own created ID & password.'}
           </p>
         </div>
+
+        {/* Invite Banner if arriving via someone's personal share link */}
+        {inviterPreview && (
+          <div className="p-3 bg-gradient-to-r from-purple-600/20 to-indigo-600/20 border border-purple-500/40 rounded-2xl flex items-center space-x-3">
+            <Avatar src={inviterPreview.avatarUrl} name={inviterPreview.displayName} sizeClass="w-10 h-10" />
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-bold text-white flex items-center space-x-1">
+                <Link2 className="w-3.5 h-3.5 text-purple-300 flex-shrink-0" />
+                <span className="truncate">Invited by {inviterPreview.displayName}</span>
+              </div>
+              <div className="text-[11px] text-purple-200/80">
+                Create your ID &amp; pass below to chat privately with @{inviterPreview.username}.
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Mode Switch Tabs */}
         <div className="grid grid-cols-2 gap-1.5 bg-[#0A0D16] p-1 rounded-xl border border-white/5">

@@ -98,6 +98,21 @@ export class ConversationsService {
       return this.formatConversation(existing, userId, myMembership?.unreadCount || 0);
     }
 
+    // Security Check: Can only initiate a new DM with an accepted contact/friend
+    const friendship = await prisma.friendship.findFirst({
+      where: {
+        status: 'ACCEPTED',
+        OR: [
+          { senderId: userId, receiverId: targetUserId },
+          { senderId: targetUserId, receiverId: userId },
+        ],
+      },
+    });
+
+    if (!friendship) {
+      throw new Error('Security restriction: You can only message accepted contacts or people who joined via your invite link.');
+    }
+
     // Create new direct conversation
     const newConv = await prisma.conversation.create({
       data: {
@@ -126,6 +141,25 @@ export class ConversationsService {
   }
 
   async createGroupConversation(userId: string, name: string, memberIds: string[]) {
+    const otherIds = Array.from(new Set(memberIds.filter((id) => id !== userId)));
+    if (otherIds.length > 0) {
+      const acceptedFriendships = await prisma.friendship.findMany({
+        where: {
+          status: 'ACCEPTED',
+          OR: [
+            { senderId: userId, receiverId: { in: otherIds } },
+            { receiverId: userId, senderId: { in: otherIds } },
+          ],
+        },
+      });
+      const allowedSet = new Set(
+        acceptedFriendships.map((f) => (f.senderId === userId ? f.receiverId : f.senderId))
+      );
+      if (otherIds.some((id) => !allowedSet.has(id))) {
+        throw new Error('Security restriction: Group chats can only include your accepted contacts.');
+      }
+    }
+
     const allMembers = Array.from(new Set([userId, ...memberIds]));
 
     const conv = await prisma.conversation.create({

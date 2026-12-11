@@ -12,8 +12,8 @@ interface AuthState {
   soundMuted: boolean;
   theme: 'dark' | 'light';
 
-  login: (data: { emailOrUsername: string; password: string }) => Promise<void>;
-  register: (data: { email?: string; username: string; password: string; displayName?: string }) => Promise<void>;
+  login: (data: { emailOrUsername: string; password: string; inviteCode?: string }) => Promise<string | null>;
+  register: (data: { email?: string; username: string; password: string; displayName?: string; inviteCode?: string }) => Promise<string | null>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
   updateProfile: (data: Partial<User['profile']>) => Promise<void>;
@@ -36,7 +36,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const res: any = await api.post('/auth/login', credentials);
-      const { user, accessToken, refreshToken } = res.data;
+      const { user, accessToken, refreshToken, invitedConversationId } = res.data;
 
       localStorage.setItem('linkora_access_token', accessToken);
       if (refreshToken) {
@@ -45,6 +45,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ user, isAuthenticated: true, isLoading: false });
 
       socketService.connect();
+      return invitedConversationId || null;
     } catch (err: any) {
       set({ error: err.message || 'Login failed', isLoading: false });
       throw err;
@@ -55,7 +56,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const res: any = await api.post('/auth/register', data);
-      const { user, accessToken, refreshToken } = res.data;
+      const { user, accessToken, refreshToken, invitedConversationId } = res.data;
 
       localStorage.setItem('linkora_access_token', accessToken);
       if (refreshToken) {
@@ -64,6 +65,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ user, isAuthenticated: true, isLoading: false });
 
       socketService.connect();
+      return invitedConversationId || null;
     } catch (err: any) {
       set({ error: err.message || 'Registration failed', isLoading: false });
       throw err;

@@ -27,21 +27,19 @@ class UsersService {
         return updated;
     }
     async searchUsers(query, currentUserId) {
-        if (!query || query.trim().length === 0)
+        const clean = query?.trim().replace(/^@+/, '').toLowerCase();
+        if (!clean)
             return [];
+        // Exact username lookup only so strangers cannot browse or scrape all accounts
         const users = await prisma_1.prisma.user.findMany({
             where: {
                 AND: [
                     { id: { not: currentUserId } },
-                    {
-                        OR: [
-                            { username: { contains: query.toLowerCase() } },
-                            { profile: { displayName: { contains: query } } },
-                        ],
-                    },
+                    { isSuspended: false },
+                    { username: clean },
                 ],
             },
-            take: 20,
+            take: 5,
             include: {
                 profile: true,
                 rewardBalance: true,
@@ -50,30 +48,28 @@ class UsersService {
         return users.map(({ passwordHash: _, ...u }) => u);
     }
     async getDirectory(currentUserId, query) {
-        const q = query?.trim() || '';
-        const users = await prisma_1.prisma.user.findMany({
+        const q = query?.trim().toLowerCase() || '';
+        // Security: Only return accepted contacts/friends (never expose strangers!)
+        const friendships = await prisma_1.prisma.friendship.findMany({
             where: {
-                AND: [
-                    { id: { not: currentUserId } },
-                    { isSuspended: false },
-                    q
-                        ? {
-                            OR: [
-                                { username: { contains: q.toLowerCase() } },
-                                { profile: { displayName: { contains: q } } },
-                            ],
-                        }
-                        : {},
-                ],
+                status: 'ACCEPTED',
+                OR: [{ senderId: currentUserId }, { receiverId: currentUserId }],
             },
-            take: 50,
-            orderBy: { createdAt: 'desc' },
             include: {
-                profile: true,
-                rewardBalance: true,
+                sender: { include: { profile: true, rewardBalance: true } },
+                receiver: { include: { profile: true, rewardBalance: true } },
             },
         });
-        return users.map(({ passwordHash: _, ...u }) => u);
+        const contacts = friendships
+            .map((f) => (f.senderId === currentUserId ? f.receiver : f.sender))
+            .filter((u) => !u.isSuspended)
+            .filter((u) => {
+            if (!q)
+                return true;
+            return (u.username.toLowerCase().includes(q) ||
+                (u.profile?.displayName || '').toLowerCase().includes(q));
+        });
+        return contacts.map(({ passwordHash: _, ...u }) => u);
     }
 }
 exports.UsersService = UsersService;

@@ -165,16 +165,37 @@ async function runAllTests() {
     assert(analytics.totalMessages >= 2, 'Analytics tracks messages sent');
     assert(analytics.totalPointsAwarded > 0, 'Analytics aggregates points ledger volume');
 
-    // TEST GROUP 7: Redeem Store, ID-Only Registration, Directory & Read Receipts
-    console.log('\n--- TEST GROUP 7: Redeem Store, Directory & Read Receipts ---');
+    // TEST GROUP 7: Redeem Store, Invite-Link Security & Read Receipts
+    console.log('\n--- TEST GROUP 7: Redeem Store, Invite-Link Security & Read Receipts ---');
     const idOnlyUser = await authService.register({
       username: `idonly_${Date.now()}`,
       password: 'Password123!',
     });
     assert(Boolean(idOnlyUser.user.id), 'ID-only registration without email works');
+    assert(Boolean(idOnlyUser.user.inviteCode), 'New user receives a personal invite code');
 
-    const directory = await usersService.getDirectory(idOnlyUser.user.id);
-    assert(directory.some((u) => u.id === regResult.user.id), 'User directory lists other registered users for instant chat');
+    const directoryBefore = await usersService.getDirectory(idOnlyUser.user.id);
+    assert(!directoryBefore.some((u) => u.id === regResult.user.id), 'Contact directory hides unrelated strangers');
+
+    // Stranger cannot initiate DM without invite link or friend acceptance
+    let strangerBlocked = false;
+    try {
+      await conversationsService.getOrCreateDirectConversation(idOnlyUser.user.id, regResult.user.id);
+    } catch (err: any) {
+      if (err.message.includes('Security restriction')) strangerBlocked = true;
+    }
+    assert(strangerBlocked, 'Stranger cannot start a DM without an invite or accepted contact request');
+
+    // Register a second user via idOnlyUser's personal invite link
+    const invitedUser = await authService.register({
+      username: `invited_${Date.now()}`,
+      password: 'Password123!',
+      inviteCode: idOnlyUser.user.inviteCode!,
+    });
+    assert(Boolean(invitedUser.invitedConversationId), 'Registering via invite link auto-connects and creates chat');
+
+    const directoryAfter = await usersService.getDirectory(idOnlyUser.user.id);
+    assert(directoryAfter.some((u) => u.id === invitedUser.user.id), 'Invited user appears in private contacts');
 
     const storeCatalog = await rewardService.getStoreCatalog(idOnlyUser.user.id);
     const girlsItems = storeCatalog.items.filter((i) => i.category === 'GIRLS');
@@ -199,14 +220,21 @@ async function runAllTests() {
     }
     assert(insufficientBlocked, 'Redeem blocks purchase when user lacks enough points');
 
-    // Direct conversation & read receipts
-    const dmConv = await conversationsService.getOrCreateDirectConversation(idOnlyUser.user.id, regResult.user.id);
+    // Direct conversation & read receipts between invite-connected users
+    const dmConv = await conversationsService.getOrCreateDirectConversation(idOnlyUser.user.id, invitedUser.user.id);
     const dmMsg = await messagesService.sendMessage(idOnlyUser.user.id, {
       conversationId: dmConv.id,
       content: 'Hey! Testing WhatsApp-style read receipts in LINKORA.',
     });
-    const readRes = await messagesService.markConversationAsRead(dmConv.id, regResult.user.id);
+    const readRes = await messagesService.markConversationAsRead(dmConv.id, invitedUser.user.id);
     assert(readRes.messageIds.includes(dmMsg.message.id), 'Conversation read receipt marks incoming message as READ');
+
+    // Clean up temporary test entities
+    await prisma.conversation.delete({ where: { id: dmConv.id } }).catch(() => {});
+    await prisma.server.delete({ where: { id: server.id } }).catch(() => {});
+    await prisma.user.deleteMany({
+      where: { id: { in: [regResult.user.id, partnerUser.user.id, idOnlyUser.user.id, invitedUser.user.id] } },
+    }).catch(() => {});
 
     console.log(`\n========================================`);
     console.log(`📊 Test Results: ${passedCount} PASSED, ${failedCount} FAILED`);

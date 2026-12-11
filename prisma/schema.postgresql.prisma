@@ -18,6 +18,7 @@ model User {
   resetPasswordExpires  DateTime?
   isAdmin               Boolean              @default(false)
   isSuspended           Boolean              @default(false)
+  inviteCode            String?              @unique
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
 

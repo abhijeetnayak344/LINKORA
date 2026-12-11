@@ -24,10 +24,11 @@ export class AuthController {
 
   async login(req: Request, res: Response) {
     try {
-      const { emailOrUsername, password } = req.body;
+      const { emailOrUsername, password, inviteCode } = req.body;
       const meta = {
         userAgent: req.headers['user-agent'],
         ipAddress: req.ip || req.socket.remoteAddress,
+        inviteCode,
       };
 
       const result = await authService.login(emailOrUsername, password, meta);
@@ -115,6 +116,16 @@ export class AuthController {
       return sendSuccess(res, result);
     } catch (err: any) {
       return sendError(res, err.message, 400);
+    }
+  }
+
+  async getInvitePreview(req: Request, res: Response) {
+    try {
+      const code = req.params.code as string;
+      const preview = await authService.getInvitePreview(code);
+      return sendSuccess(res, preview);
+    } catch (err: any) {
+      return sendError(res, err.message, 404);
     }
   }
 }

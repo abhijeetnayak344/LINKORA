@@ -1,5 +1,7 @@
 import { Response } from 'express';
 import { friendsService } from './friends.service';
+import { authService } from '../auth/auth.service';
+import { conversationsService } from '../messages/conversations.service';
 import { sendSuccess, sendError } from '../../utils/response';
 import { AuthenticatedRequest } from '../../middleware/auth.middleware';
 
@@ -48,6 +50,26 @@ export class FriendsController {
       const { targetUserId } = req.body;
       const result = await friendsService.blockUser(req.user!.userId, targetUserId);
       return sendSuccess(res, result, 'User blocked');
+    } catch (err: any) {
+      return sendError(res, err.message, 400);
+    }
+  }
+
+  async acceptInvite(req: AuthenticatedRequest, res: Response) {
+    try {
+      const { inviteCode } = req.body;
+      if (!inviteCode) {
+        return sendError(res, 'Invite code is required', 400);
+      }
+      const conversationId = await authService.connectViaInviteCode(req.user!.userId, inviteCode);
+      if (!conversationId) {
+        return sendError(res, 'Invalid invite link or cannot connect with yourself', 400);
+      }
+      const conversation = await conversationsService.getFormattedConversationForUser(
+        conversationId,
+        req.user!.userId
+      );
+      return sendSuccess(res, { conversationId, conversation }, 'Connected via invite link');
     } catch (err: any) {
       return sendError(res, err.message, 400);
     }

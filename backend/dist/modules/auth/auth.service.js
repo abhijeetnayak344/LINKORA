@@ -9,6 +9,95 @@ const crypto_1 = __importDefault(require("crypto"));
 const prisma_1 = require("../../utils/prisma");
 const jwt_1 = require("../../utils/jwt");
 class AuthService {
+    generateInviteCode() {
+        return `lnk_${crypto_1.default.randomBytes(4).toString('hex')}`;
+    }
+    async ensureInviteCode(userId, currentCode) {
+        if (currentCode)
+            return currentCode;
+        const code = this.generateInviteCode();
+        await prisma_1.prisma.user.update({
+            where: { id: userId },
+            data: { inviteCode: code },
+        });
+        return code;
+    }
+    async getInvitePreview(inviteCode) {
+        const cleanCode = inviteCode.trim();
+        const inviter = await prisma_1.prisma.user.findUnique({
+            where: { inviteCode: cleanCode },
+            include: { profile: true },
+        });
+        if (!inviter || inviter.isSuspended) {
+            throw new Error('Invalid or expired invite link');
+        }
+        return {
+            inviteCode: cleanCode,
+            inviterId: inviter.id,
+            username: inviter.username,
+            displayName: inviter.profile?.displayName || inviter.username,
+            avatarUrl: inviter.profile?.avatarUrl,
+        };
+    }
+    async connectViaInviteCode(userId, inviteCode) {
+        if (!inviteCode || !inviteCode.trim())
+            return null;
+        const inviter = await prisma_1.prisma.user.findUnique({
+            where: { inviteCode: inviteCode.trim() },
+        });
+        if (!inviter || inviter.isSuspended || inviter.id === userId) {
+            return null;
+        }
+        const existingFriendship = await prisma_1.prisma.friendship.findFirst({
+            where: {
+                OR: [
+                    { senderId: inviter.id, receiverId: userId },
+                    { senderId: userId, receiverId: inviter.id },
+                ],
+            },
+        });
+        if (existingFriendship) {
+            if (existingFriendship.status === 'BLOCKED')
+                return null;
+            if (existingFriendship.status !== 'ACCEPTED') {
+                await prisma_1.prisma.friendship.update({
+                    where: { id: existingFriendship.id },
+                    data: { status: 'ACCEPTED' },
+                });
+            }
+        }
+        else {
+            await prisma_1.prisma.friendship.create({
+                data: {
+                    senderId: inviter.id,
+                    receiverId: userId,
+                    status: 'ACCEPTED',
+                },
+            });
+        }
+        // Also ensure a DIRECT conversation exists so they can chat immediately
+        const existingConv = await prisma_1.prisma.conversation.findFirst({
+            where: {
+                type: 'DIRECT',
+                AND: [
+                    { members: { some: { userId: inviter.id } } },
+                    { members: { some: { userId } } },
+                ],
+            },
+        });
+        if (existingConv) {
+            return existingConv.id;
+        }
+        const newConv = await prisma_1.prisma.conversation.create({
+            data: {
+                type: 'DIRECT',
+                members: {
+                    create: [{ userId: inviter.id }, { userId }],
+                },
+            },
+        });
+        return newConv.id;
+    }
     async register(data) {
         const cleanUsername = data.username.trim().toLowerCase();
         const resolvedEmail = (data.email && data.email.trim())
@@ -25,6 +114,7 @@ class AuthService {
         const salt = await bcryptjs_1.default.genSalt(10);
         const passwordHash = await bcryptjs_1.default.hash(data.password, salt);
         const verificationToken = crypto_1.default.randomBytes(24).toString('hex');
+        const inviteCode = this.generateInviteCode();
         // Create user, profile, and initial reward balance in a transaction
         const user = await prisma_1.prisma.$transaction(async (tx) => {
             const newUser = await tx.user.create({
@@ -32,6 +122,7 @@ class AuthService {
                     email: resolvedEmail,
                     username: cleanUsername,
                     passwordHash,
+                    inviteCode,
                     isVerified: false,
                     verificationToken,
                     profile: {
@@ -112,8 +203,10 @@ class AuthService {
                 expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
             },
         });
+        // If registered via an invite link, auto-connect with the inviter
+        const invitedConversationId = await this.connectViaInviteCode(user.id, data.inviteCode).catch(() => null);
         const { passwordHash: _, ...safeUser } = user;
-        return { user: safeUser, accessToken, refreshToken, verificationToken };
+        return { user: safeUser, accessToken, refreshToken, verificationToken, invitedConversationId };
     }
     async login(emailOrUsername, password, meta) {
         const user = await prisma_1.prisma.user.findFirst({
@@ -154,8 +247,10 @@ class AuthService {
                 expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
             },
         });
+        const inviteCode = await this.ensureInviteCode(user.id, user.inviteCode);
+        const invitedConversationId = await this.connectViaInviteCode(user.id, meta?.inviteCode).catch(() => null);
         const { passwordHash: _, ...safeUser } = user;
-        return { user: safeUser, accessToken, refreshToken };
+        return { user: { ...safeUser, inviteCode }, accessToken, refreshToken, invitedConversationId };
     }
     async refresh(refreshToken) {
         try {
@@ -217,8 +312,9 @@ class AuthService {
         if (!user) {
             throw new Error('User not found');
         }
+        const inviteCode = await this.ensureInviteCode(user.id, user.inviteCode);
         const { passwordHash: _, ...safeUser } = user;
-        return safeUser;
+        return { ...safeUser, inviteCode };
     }
     async forgotPassword(emailOrUsername) {
         const user = await prisma_1.prisma.user.findFirst({

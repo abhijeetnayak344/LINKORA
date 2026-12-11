@@ -12,12 +12,14 @@ exports.registerSchema = zod_1.z.object({
             .regex(/^[a-zA-Z0-9_.-]+$/, 'User ID can only use letters, numbers, _, ., or -')),
         password: zod_1.z.string().min(4, 'Password must be at least 4 characters'),
         displayName: zod_1.z.string().trim().max(32).optional().or(zod_1.z.literal('')),
+        inviteCode: zod_1.z.string().trim().optional(),
     }),
 });
 exports.loginSchema = zod_1.z.object({
     body: zod_1.z.object({
         emailOrUsername: zod_1.z.string().min(1, 'Email or username is required'),
         password: zod_1.z.string().min(1, 'Password is required'),
+        inviteCode: zod_1.z.string().trim().optional(),
     }),
 });
 exports.refreshSchema = zod_1.z.object({

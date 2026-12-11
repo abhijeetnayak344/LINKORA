@@ -22,10 +22,11 @@ class AuthController {
     }
     async login(req, res) {
         try {
-            const { emailOrUsername, password } = req.body;
+            const { emailOrUsername, password, inviteCode } = req.body;
             const meta = {
                 userAgent: req.headers['user-agent'],
                 ipAddress: req.ip || req.socket.remoteAddress,
+                inviteCode,
             };
             const result = await auth_service_1.authService.login(emailOrUsername, password, meta);
             res.cookie('linkora_refresh_token', result.refreshToken, {
@@ -107,6 +108,16 @@ class AuthController {
         }
         catch (err) {
             return (0, response_1.sendError)(res, err.message, 400);
+        }
+    }
+    async getInvitePreview(req, res) {
+        try {
+            const code = req.params.code;
+            const preview = await auth_service_1.authService.getInvitePreview(code);
+            return (0, response_1.sendSuccess)(res, preview);
+        }
+        catch (err) {
+            return (0, response_1.sendError)(res, err.message, 404);
         }
     }
 }

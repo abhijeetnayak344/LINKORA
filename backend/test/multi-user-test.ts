@@ -159,6 +159,12 @@ async function runMultiUserFlow() {
     }
     assert(unauthorizedSendBlocked, 'Unauthorized user (Eve) blocked from sending message to private conversation');
 
+    // Clean up temporary test entities
+    await prisma.conversation.delete({ where: { id: conv.id } }).catch(() => {});
+    await prisma.user.deleteMany({
+      where: { id: { in: [regA.user.id, regB.user.id, regC.user.id] } },
+    }).catch(() => {});
+
     // Summary
     console.log('\n============================================================');
     console.log(`📊 Multi-User Test Suite: ${passed} PASSED, ${failed} FAILED`);

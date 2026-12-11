@@ -13,6 +13,7 @@ export const registerSchema = z.object({
     ),
     password: z.string().min(4, 'Password must be at least 4 characters'),
     displayName: z.string().trim().max(32).optional().or(z.literal('')),
+    inviteCode: z.string().trim().optional(),
   }),
 });
 
@@ -20,6 +21,7 @@ export const loginSchema = z.object({
   body: z.object({
     emailOrUsername: z.string().min(1, 'Email or username is required'),
     password: z.string().min(1, 'Password is required'),
+    inviteCode: z.string().trim().optional(),
   }),
 });
 

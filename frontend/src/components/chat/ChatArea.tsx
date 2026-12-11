@@ -4,6 +4,7 @@ import { useChatStore } from '../../store/useChatStore';
 import { socketService } from '../../services/socket';
 import { MessageItem } from './MessageItem';
 import { MessageComposer } from './MessageComposer';
+import { Avatar } from '../common/Avatar';
 import { Message } from '../../types';
 import {
   Hash,
@@ -162,13 +163,11 @@ export const ChatArea: React.FC<Props> = ({ onToggleMembers, onNewChat }) => {
                     <Users className="w-4 h-4" />
                   </div>
                 ) : (
-                  <img
-                    src={
-                      activeConversation.avatarUrl ||
-                      `https://api.dicebear.com/7.x/bottts/svg?seed=${directPeer?.username || activeConversation.id}`
-                    }
-                    alt={activeConversation.displayName}
-                    className="w-9 h-9 rounded-full bg-[#181F38] object-cover ring-1 ring-white/10"
+                  <Avatar
+                    src={activeConversation.avatarUrl}
+                    name={activeConversation.displayName}
+                    sizeClass="w-9 h-9"
+                    className="ring-1 ring-white/10"
                   />
                 )}
                 {isPeerOnline && (

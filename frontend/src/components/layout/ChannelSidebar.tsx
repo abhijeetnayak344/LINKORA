@@ -4,6 +4,7 @@ import { useChatStore } from '../../store/useChatStore';
 import { useCallStore } from '../../store/useCallStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { UserBottomPanel } from './UserBottomPanel';
+import { Avatar } from '../common/Avatar';
 import {
   Hash,
   Volume2,
@@ -16,6 +17,8 @@ import {
   Search,
   Users,
   CheckCheck,
+  Link2,
+  Check,
 } from 'lucide-react';
 import { Channel } from '../../types';
 
@@ -180,12 +183,41 @@ export const ChannelSidebar: React.FC<Props> = ({
               <button
                 onClick={onNewChat}
                 className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600 text-purple-300 hover:text-white border border-purple-500/30 text-xs font-bold transition"
-                title="Start New Chat or Group"
+                title="Share Invite Link or Start New Chat"
               >
                 <MessageSquarePlus className="w-3.5 h-3.5" />
                 <span>New Chat</span>
               </button>
             </div>
+
+            {/* Share Personal Invite Link Quick Strip */}
+            {user?.inviteCode && (
+              <div className="px-3 pt-2.5">
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(`${window.location.origin}/?invite=${user.inviteCode}`);
+                    setCopiedInvite(true);
+                    setTimeout(() => setCopiedInvite(false), 2000);
+                  }}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-purple-600/15 hover:bg-purple-600/25 border border-purple-500/30 text-[11px] text-purple-200 transition"
+                >
+                  <span className="flex items-center space-x-1.5 font-semibold truncate">
+                    <Link2 className="w-3.5 h-3.5 text-purple-300 flex-shrink-0" />
+                    <span className="truncate">Share My Invite Link</span>
+                  </span>
+                  <span className="text-[10px] font-bold text-emerald-300 flex-shrink-0 ml-1 flex items-center space-x-0.5">
+                    {copiedInvite ? (
+                      <>
+                        <Check className="w-3 h-3" />
+                        <span>Copied!</span>
+                      </>
+                    ) : (
+                      <span>Copy</span>
+                    )}
+                  </span>
+                </button>
+              </div>
+            )}
 
             {/* Search Chats Input */}
             <div className="px-3 pt-3 pb-2">
@@ -245,13 +277,11 @@ export const ChannelSidebar: React.FC<Props> = ({
                             <Users className="w-5 h-5" />
                           </div>
                         ) : (
-                          <img
-                            src={
-                              conv.avatarUrl ||
-                              `https://api.dicebear.com/7.x/bottts/svg?seed=${conv.otherMembers[0]?.username || conv.id}`
-                            }
-                            alt={conv.displayName}
-                            className="w-10 h-10 rounded-full bg-[#181F38] object-cover ring-1 ring-white/10"
+                          <Avatar
+                            src={conv.avatarUrl}
+                            name={conv.displayName}
+                            sizeClass="w-10 h-10"
+                            className="ring-1 ring-white/10"
                           />
                         )}
                         {isOnline && (
